@@ -17,7 +17,10 @@ export async function createTicketAction(_: SupportState, form: FormData): Promi
   try {
     await enforceRateLimit(`ticket:${await clientIp()}`, 5, 60 * 60);
     const user = await getCurrentUser();
-    const t = await createTicket(Object.fromEntries(form), user?.id ?? null);
+    const orderNumber = String(form.get("orderNumber") ?? "").trim().toUpperCase().slice(0, 20);
+    const { canViewOrder } = await import("@/server/orders/access");
+    const canLinkOrder = !!orderNumber && !!(await canViewOrder(orderNumber, user));
+    const t = await createTicket(Object.fromEntries(form), user?.id ?? null, { canLinkOrder });
     return { ok: true, number: t.number, message: `Thanks! Your ticket ${t.number} is open. We will reply by email.` };
   } catch (err) {
     if (err instanceof z.ZodError) return { error: "Please check the highlighted fields.", fieldErrors: fieldErrors(err) };

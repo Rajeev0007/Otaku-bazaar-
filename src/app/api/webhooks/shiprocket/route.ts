@@ -11,10 +11,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Bad payload" }, { status: 400 });
   }
   const awb = body.awb ? String(body.awb) : "";
-  const status = body.current_status ?? body.shipment_status ?? "";
+  const status = String(body.current_status ?? body.shipment_status ?? "").slice(0, 80);
   if (!awb || !status) return NextResponse.json({ ok: true, ignored: true });
   try {
-    const r = await applyTrackingUpdate(awb, status, { location: body.scans?.at(-1)?.location });
+    const loc = body.scans?.at(-1)?.location;
+    const r = await applyTrackingUpdate(awb, status, { location: typeof loc === "string" ? loc.slice(0, 120) : undefined });
     return NextResponse.json({ ok: true, ...r });
   } catch (err) {
     console.error("[webhook shiprocket]", err);

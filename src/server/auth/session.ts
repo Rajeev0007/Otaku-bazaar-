@@ -18,8 +18,11 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 });
 
 export async function startSession(userId: string) {
-  const { token, expiresAt } = await createSessionRecord(userId, { ip: await clientIp(), userAgent: await userAgent() });
   const jar = await cookies();
+  // Signing in again replaces the old session instead of leaving it valid.
+  const previous = jar.get(SESSION_COOKIE)?.value;
+  if (previous) await revokeSessionToken(previous);
+  const { token, expiresAt } = await createSessionRecord(userId, { ip: await clientIp(), userAgent: await userAgent() });
   jar.set(SESSION_COOKIE, token, { httpOnly: true, secure, sameSite: "lax", path: "/", expires: expiresAt });
 
   // Guest cart follows the shopper into their account.

@@ -10,6 +10,7 @@ import { getShopperSummary } from "@/server/shopper";
 import { getStoreSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/auth/session";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getSetupState } from "@/server/setup";
 
 // Every storefront page depends on the visitor (cart, session) and on setup state, so never prerender.
@@ -21,6 +22,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   if (setup.database !== "ok" || !setup.roles || !setup.owner) redirect("/setup");
 
   const [shopper, settings, user] = await Promise.all([getShopperSummary(), getStoreSettings(), getCurrentUser()]);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   // Maintenance mode: staff can still browse to check the store.
   if (settings.maintenanceMode && !user?.isStaff) {
@@ -38,7 +40,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <ShopperProvider initial={shopper}>
       {/* Applies the store/shopper theme before the page paints. */}
-      <script dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
       <ThemeRuntime defaultTheme={settings.appearance.theme} allowChoice={settings.appearance.shopperChoice} wallpapers={settings.appearance.wallpapers} />
       <Header />
       <main id="main" className="min-h-[60vh]">
@@ -47,7 +49,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Footer />
       <MobileTabBar />
       <HelpWidget whatsapp={settings.support.whatsapp || settings.social.whatsapp || ""} />
-      <ConsentAndAnalytics ga4Id={settings.analytics.ga4Id} metaPixelId={settings.analytics.metaPixelId} />
+      <ConsentAndAnalytics ga4Id={settings.analytics.ga4Id} metaPixelId={settings.analytics.metaPixelId} nonce={nonce} />
     </ShopperProvider>
   );
 }

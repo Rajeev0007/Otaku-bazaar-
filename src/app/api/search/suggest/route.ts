@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/server/request";
 import { NextResponse } from "next/server";
 import { getSuggestions, trendingSearches } from "@/server/catalog/search";
 import { productRail, type ProductCardData } from "@/server/catalog/queries";
@@ -22,7 +23,7 @@ function toSuggest(p: ProductCardData) {
 }
 
 export async function GET(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = ipFromHeaders(req.headers);
   const rl = await rateLimit(`suggest:${ip}`, 120, 60);
   if (!rl.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 

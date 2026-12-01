@@ -14,6 +14,8 @@ export async function claimOwnerAction(_: SetupFormState, form: FormData): Promi
   const values = { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? "") };
   try {
     await enforceRateLimit(`setup:${await clientIp()}`, 10, 15 * 60);
+    // Global ceiling too, so guessing from many IPs is still capped (~2^40 possible codes).
+    await enforceRateLimit("setup:all", 100, 60 * 60);
     const user = await claimOwner({ code: form.get("code"), name: form.get("name"), email: form.get("email"), password: form.get("password") });
     await startSession(user.id);
   } catch (err) {
@@ -28,12 +30,13 @@ export async function claimOwnerAction(_: SetupFormState, form: FormData): Promi
 export async function newSetupCodeAction(): Promise<SetupFormState> {
   try {
     await enforceRateLimit(`setup-code:${await clientIp()}`, 5, 60 * 60);
+    await enforceRateLimit("setup-code:all", 20, 60 * 60);
   } catch (err) {
     if (err instanceof RateLimitError) return { error: err.message };
     throw err;
   }
   const issued = await issueSetupCode("runtime");
   return issued
-    ? { message: "A new code was printed in Vercel → your project → Logs (search for “OWNER SETUP CODE”). Older codes no longer work." }
+    ? { message: "A new code was printed in Vercel → your project → Logs (search for “OWNER SETUP CODE”). Earlier codes still work until they expire." }
     : { error: "This store already has an owner." };
 }

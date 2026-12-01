@@ -146,6 +146,13 @@ export async function deleteAccountAction(_: FormState, form: FormData): Promise
   const user = await getCurrentUser();
   if (!user) return { error: "Please sign in." };
   if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "DELETE") return { error: "Type DELETE to confirm." };
+  try {
+    // Stops a stolen session from being used to guess the password here.
+    await enforceRateLimit(`delete-account:${user.id}`, 5, 60 * 60);
+  } catch (err) {
+    if (err instanceof RateLimitError) return { error: err.message };
+    throw err;
+  }
   const full = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
   if (full.passwordHash) {
     const { verifyPassword } = await import("@/server/security/crypto");

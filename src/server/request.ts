@@ -1,9 +1,16 @@
 import { headers } from "next/headers";
 
-/** Best-effort client IP. On Vercel `x-forwarded-for` is set by the platform; the first entry is the client. */
+/**
+ * Client IP for rate limits. Vercel sets `x-vercel-forwarded-for` / `x-real-ip` itself (clients can't spoof
+ * them on Vercel); `x-forwarded-for` is only a fallback for local development and other hosts.
+ */
+export function ipFromHeaders(h: Headers): string {
+  const v = h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return v.slice(0, 64);
+}
+
 export async function clientIp(): Promise<string> {
-  const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown").slice(0, 64);
+  return ipFromHeaders(await headers());
 }
 
 export async function userAgent(): Promise<string> {

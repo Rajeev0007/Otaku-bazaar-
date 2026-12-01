@@ -15,11 +15,15 @@ export const ticketInput = z.object({
   message: z.string().trim().min(10, "Tell us a bit more (10+ characters)").max(5000),
 });
 
-export async function createTicket(raw: unknown, userId: string | null) {
+/**
+ * `canLinkOrder` should be true only when the sender is allowed to view that order (owner, or holds its link
+ * or cookie). Otherwise the number is kept in the message as "unverified" for staff to check.
+ */
+export async function createTicket(raw: unknown, userId: string | null, opts: { canLinkOrder?: boolean } = {}) {
   const i = ticketInput.parse(raw);
   const order = i.orderNumber ? await db.order.findUnique({ where: { number: i.orderNumber }, select: { id: true, email: true } }) : null;
-  // Only link an order if it belongs to this email (no fishing for other people's orders).
-  const orderId = order && order.email === i.email ? order.id : null;
+  const orderId = order && opts.canLinkOrder ? order.id : null;
+  const body = i.orderNumber && !orderId ? `${i.message}\n\n(Order number given: ${i.orderNumber}. Not verified: check the email matches before sharing order details.)` : i.message;
   const priority: TicketPriority = i.category === "payment" || i.category === "order" ? "HIGH" : "NORMAL";
   const t = await db.supportTicket.create({
     data: {
@@ -31,7 +35,7 @@ export async function createTicket(raw: unknown, userId: string | null) {
       category: i.category,
       orderId,
       priority,
-      messages: { create: { authorId: userId, isStaff: false, body: i.message } },
+      messages: { create: { authorId: userId, isStaff: false, body } },
     },
   });
   await mail(t.id, "created");

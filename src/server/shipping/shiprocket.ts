@@ -105,9 +105,11 @@ export async function shipWithShiprocket(orderId: string, actorId: string) {
 /** Maps Shiprocket's status text to our order status. */
 export function mapShiprocketStatus(raw: string): OrderStatus | null {
   const s = raw.toUpperCase().replace(/_/g, " ").trim();
+  // Return-to-origin statuses first, so "RTO OUT FOR DELIVERY" isn't read as going out to the customer.
+  if (s.includes("RTO DELIVERED")) return "RETURNED";
+  if (s.startsWith("RTO")) return "DELIVERY_FAILED";
   if (s === "DELIVERED") return "DELIVERED";
   if (s.includes("OUT FOR DELIVERY")) return "OUT_FOR_DELIVERY";
-  if (s.includes("RTO DELIVERED")) return "RETURNED";
   if (s.includes("UNDELIVERED") || s.includes("RTO") || s.includes("LOST") || s.includes("DAMAGED")) return "DELIVERY_FAILED";
   if (s.includes("DELAY") || s.includes("MISROUTED")) return "DELAYED";
   if (s.includes("PICKED UP") || s.includes("IN TRANSIT") || s.includes("SHIPPED") || s.includes("REACHED") || s.includes("HUB")) return "IN_TRANSIT";
@@ -116,7 +118,8 @@ export function mapShiprocketStatus(raw: string): OrderStatus | null {
 
 /** Applies a tracking update if it moves the order forward; records it on the shipment either way. */
 export async function applyTrackingUpdate(awb: string, rawStatus: string, extra: { location?: string; at?: Date } = {}) {
-  const shipment = await db.shipment.findFirst({ where: { trackingNumber: awb }, include: { order: { select: { id: true, status: true } } } });
+  // Only shipments booked through Shiprocket can be moved by Shiprocket (not ones typed in by hand).
+  const shipment = await db.shipment.findFirst({ where: { trackingNumber: awb.slice(0, 80), providerRef: { startsWith: "shiprocket:" } }, orderBy: { createdAt: "desc" }, include: { order: { select: { id: true, status: true } } } });
   if (!shipment) return { applied: false, reason: "unknown awb" };
   const to = mapShiprocketStatus(rawStatus);
   if (!to) return { applied: false, reason: `ignored status ${rawStatus}` };

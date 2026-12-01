@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/server/request";
 import { NextResponse } from "next/server";
 import { getAuthSecret } from "@/server/secrets";
 import { getIntegrations } from "@/server/integrations";
@@ -12,7 +13,7 @@ const OAUTH_COOKIE = "ob_oauth";
 export async function GET(req: Request) {
   const clientId = (await getIntegrations()).googleClientId;
   if (!clientId) return NextResponse.redirect(appUrl("/login?error=oauth"));
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = ipFromHeaders(req.headers);
   if (!(await rateLimit(`oauth:${ip}`, 30, 600)).ok) return NextResponse.redirect(appUrl("/login?error=oauth"));
 
   const next = safeRedirectPath(new URL(req.url).searchParams.get("next"), "/account");

@@ -22,7 +22,7 @@ const stored = z
     pkgBreadth: z.number().default(20),
     pkgHeight: z.number().default(5),
   })
-  .default({});
+  .prefault({});
 
 export type Integrations = {
   resendApiKey: string | null;

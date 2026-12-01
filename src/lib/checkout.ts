@@ -17,7 +17,7 @@ export const addressSchema = z.object({
   line2: z.string().trim().max(160).optional().default(""),
   landmark: z.string().trim().max(120).optional().default(""),
   city: z.string().trim().min(2, "Enter the city").max(80),
-  state: z.enum(INDIAN_STATES, { errorMap: () => ({ message: "Choose a state" }) }),
+  state: z.enum(INDIAN_STATES, { error: "Choose a state" }),
   postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit PIN code"),
   country: z.literal("IN").default("IN"),
   instructions: z.string().trim().max(300).optional().default(""),

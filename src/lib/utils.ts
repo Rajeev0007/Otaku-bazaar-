@@ -28,10 +28,33 @@ export function appUrl(path = "/"): string {
   return base + (path.startsWith("/") ? path : `/${path}`);
 }
 
-/** Only allow same-site relative redirects ("/account"), never "//evil.com" or absolute URLs. */
+/**
+ * Only allow same-site relative redirects ("/account"), never "//evil.com" or absolute URLs.
+ * Browsers strip tabs/newlines and treat "\" like "/", so "/\t/evil.com" would become "//evil.com":
+ * reject control characters and backslashes outright, then confirm the parsed URL stays on our origin.
+ */
 export function safeRedirectPath(next: string | null | undefined, fallback = "/account"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  if (!next || next.length > 512 || !next.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(next)) return fallback;
+  if (next.startsWith("//")) return fallback;
+  try {
+    const base = "https://internal.invalid";
+    const u = new URL(next, base);
+    if (u.origin !== base) return fallback;
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Accepts a same-site path ("/shop") or an https:// URL. Used for admin-entered links (logo, banners, socials). */
+export function isSafeLink(v: string): boolean {
+  if (v.startsWith("/")) return safeRedirectPath(v, "") !== "";
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && !!u.hostname;
+  } catch {
+    return false;
+  }
 }
 
 export function pluralize(n: number, one: string, many = `${one}s`) {

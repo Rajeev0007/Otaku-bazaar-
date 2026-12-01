@@ -14,7 +14,7 @@ export async function Footer() {
       <div className="container-page grid gap-10 py-14 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image src={s.logoUrl} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
+            <Image src={s.logoUrl} unoptimized={/^https:/.test(s.logoUrl)} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
             <span className="font-semibold">{s.name}</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm text-muted">{s.tagline}</p>

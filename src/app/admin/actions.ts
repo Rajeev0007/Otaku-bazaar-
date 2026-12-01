@@ -269,7 +269,17 @@ export async function savePageAction(raw: unknown): Promise<AdminResult> {
 
 export async function saveSettingsAction(raw: unknown): Promise<AdminResult> {
   return guarded("settings.write", async (actorId) => {
-    const patch = storeSettingsSchema.partial().parse(raw);
+    const parsed = storeSettingsSchema.partial().parse(raw);
+    // Only keys that were sent: zod fills defaults for missing optional keys, which would reset other settings.
+    const sent = new Set(Object.keys((raw ?? {}) as object));
+    const patch = Object.fromEntries(Object.entries(parsed).filter(([k]) => sent.has(k))) as typeof parsed;
+    // Links that the schema dropped as unsafe (javascript:, data:, //host, http://): tell the admin instead of saving blanks.
+    const r = (raw ?? {}) as { logoUrl?: unknown; announcements?: { href?: unknown }[]; social?: Record<string, unknown> };
+    const bad: string[] = [];
+    if (typeof r.logoUrl === "string" && r.logoUrl.trim() && patch.logoUrl !== r.logoUrl.trim()) bad.push("Logo URL");
+    r.announcements?.forEach((a, i) => typeof a?.href === "string" && a.href.trim() && patch.announcements?.[i]?.href !== a.href.trim() && bad.push(`Announcement ${i + 1} link`));
+    for (const [k, v] of Object.entries(r.social ?? {})) if (typeof v === "string" && v.trim() && (patch.social as Record<string, string> | undefined)?.[k] !== v.trim()) bad.push(`${k} link`);
+    if (bad.length) return { ok: false, error: `Use a page path like /shop or a full https:// link for: ${bad.join(", ")}.` };
     await updateStoreSettings(patch);
     await audit({ actorId, action: "settings.update", entityType: "Setting", entityId: "store", data: patch as object });
     revalidatePath("/", "layout");
@@ -283,11 +293,17 @@ export async function setStaffRolesAction(email: string, roleKeys: string[]): Pr
   return guarded("staff.manage", async (actorId) => {
     const e = z.string().trim().toLowerCase().email().parse(email);
     const keys = z.array(z.string().max(40)).max(10).parse(roleKeys);
-    const user = await db.user.findUnique({ where: { email: e } });
+    const user = await db.user.findUnique({ where: { email: e }, include: { roles: { include: { role: true } } } });
     if (!user) return { ok: false, error: "No account with that email. Ask them to register first." };
-    if (user.id === actorId && !keys.includes("super_admin")) {
-      const otherSupers = await db.userRole.count({ where: { role: { key: "super_admin" }, NOT: { userId: actorId } } });
-      if (!otherSupers) return { ok: false, error: "You are the only Super Admin. Assign another Super Admin before removing your own access." };
+    if (user.status !== "ACTIVE") return { ok: false, error: "That account isn't active." };
+    if (!user.emailVerifiedAt && keys.length) return { ok: false, error: "They need to confirm their email address first (check their inbox), so nobody can pre-register a staff email." };
+    const actorIsSuper = (await db.userRole.count({ where: { userId: actorId, role: { key: "super_admin" } } })) > 0;
+    const targetIsSuper = user.roles.some((r) => r.role.key === "super_admin");
+    // Only a Super Admin can create, change or remove a Super Admin.
+    if ((keys.includes("super_admin") || targetIsSuper) && !actorIsSuper) return { ok: false, error: "Only a Super Admin can change Super Admin access." };
+    if (targetIsSuper && !keys.includes("super_admin")) {
+      const otherSupers = await db.userRole.count({ where: { role: { key: "super_admin" }, NOT: { userId: user.id } } });
+      if (!otherSupers) return { ok: false, error: "This is the only Super Admin. Make someone else Super Admin first." };
     }
     const roles = await db.role.findMany({ where: { key: { in: keys } } });
     await db.$transaction([
@@ -573,8 +589,10 @@ export async function duplicateProductAction(productId: string): Promise<AdminRe
 // ── Returns ──
 
 export async function updateReturnAction(returnId: string, data: Record<string, unknown>): Promise<AdminResult> {
-  const to = z.enum(["APPROVED", "REJECTED", "PICKUP_SCHEDULED", "RECEIVED", "REFUNDED", "EXCHANGED", "CLOSED"]).parse(data.status);
+  const parsed = z.enum(["APPROVED", "REJECTED", "PICKUP_SCHEDULED", "RECEIVED", "REFUNDED", "EXCHANGED", "CLOSED"]).safeParse(data?.status);
+  const to = parsed.success ? parsed.data : "REFUNDED"; // invalid input still goes through the strictest permission check
   return guarded(to === "REFUNDED" ? "orders.refund" : "orders.write", async (actorId) => {
+    if (!parsed.success) return { ok: false, error: "Choose a valid status." };
     const { updateReturn, ReturnError } = await import("@/server/returns/service");
     const amount = data.refundAmount === undefined || data.refundAmount === "" ? undefined : Math.round(Number(data.refundAmount) * 100);
     if (amount !== undefined && !(amount > 0)) return { ok: false, error: "Enter a valid refund amount." };

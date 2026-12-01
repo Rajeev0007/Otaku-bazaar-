@@ -57,6 +57,8 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
       if (q.shippingMethod && q.shippingMethod !== method) setMethod(q.shippingMethod);
       if (payment === "cod" && !q.payment.cod && q.payment.razorpay) setPayment("razorpay");
       if (payment === "razorpay" && !q.payment.razorpay && q.payment.cod) setPayment("cod");
+    } catch {
+      // Rate limited or offline: keep showing the last quote. The server re-prices everything at "Place order".
     } finally {
       setQuoting(false);
     }
@@ -117,7 +119,7 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
         name: storeName,
         description: `Order ${res.number}`,
         prefill: { name: addr.fullName, email, contact: phone },
-        onFailedAttempt: (reason) => void paymentFailedAction(res.next.type === "razorpay" ? res.next.razorpayOrderId : "", reason),
+        onFailedAttempt: (reason) => void paymentFailedAction(res.number, res.next.type === "razorpay" ? res.next.razorpayOrderId : "", reason),
       });
       if (r.status === "paid") {
         const v = await verifyPaymentAction(r.response);

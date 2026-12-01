@@ -63,7 +63,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
           </button>
 
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${storeName} home`}>
-            <Image src={logoUrl} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" priority />
+            <Image src={logoUrl} unoptimized={/^https:/.test(logoUrl)} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" priority />
             <span className="hidden text-[0.95rem] font-semibold tracking-tight sm:block">{storeName}</span>
           </Link>
 
