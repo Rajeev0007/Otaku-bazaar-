@@ -60,7 +60,8 @@ export function ThemeRuntime({ defaultTheme, allowChoice, wallpapers }: { defaul
 }
 
 /** Header button that opens the theme list. Only rendered when the owner allows shoppers to choose. */
-export function ThemePicker({ className, wallpapers }: { className?: string; wallpapers: boolean }) {
+/** `up` opens the list above the button: used at the bottom of the phone menu, where opening downwards put it off-screen. */
+export function ThemePicker({ className, wallpapers, placement = "down" }: { className?: string; wallpapers: boolean; placement?: "down" | "up" }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<string>("classic");
   const [motion, setMotion] = useState(true);
@@ -109,7 +110,14 @@ export function ThemePicker({ className, wallpapers }: { className?: string; wal
         <PaletteIcon />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-line bg-surface p-2 shadow-2xl" role="menu" aria-label="Themes">
+        <div
+          className={cn(
+            "absolute right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-2 shadow-2xl",
+            placement === "up" ? "bottom-12 max-h-[calc(100dvh-7rem)]" : "top-12 max-h-[calc(100dvh-6rem)]",
+          )}
+          role="menu"
+          aria-label="Themes"
+        >
           <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted">Theme</p>
           <ul>
             {THEMES.map((t) => (
