@@ -68,7 +68,7 @@ export async function sendTestEmailAction(): Promise<AdminResult> {
       template: "admin.test",
       subject: "Test email from The Otaku Bazaar",
       text: "Email sending works.",
-      html: emailLayout("Email works 🎉", "<p>Your store can send emails.</p>"),
+      html: emailLayout("Email works", "<p>Your store can send emails.</p>"),
     });
     return ok ? { ok: true, message: `Test email sent to ${user.email}.` } : { ok: false, error: "Sending failed. Check the API key and that your domain is verified in Resend (see Admin → Integrations)." };
   });

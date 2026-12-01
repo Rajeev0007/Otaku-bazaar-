@@ -16,7 +16,7 @@ const social = () => z.string().max(200).default("").transform((v) => (/^[a-z][a
 
 export const storeSettingsSchema = z.object({
   name: z.string().default("The Otaku Bazaar"),
-  tagline: z.string().default("Premium anime merchandise for fans and collectors"),
+  tagline: z.string().default("Anime merch for fans who actually watch the show"),
   logoUrl: link("/img/logo.png"),
   baseCurrency: z.string().length(3).default("INR"),
   locale: z.string().default("en-IN"),

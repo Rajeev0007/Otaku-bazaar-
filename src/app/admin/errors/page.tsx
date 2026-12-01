@@ -26,7 +26,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
           </div>
         }
       />
-      <Table head={["Error", "Where", "Times", "Last seen", ""]} empty={!rows.length && <p className="p-6 text-center text-sm text-muted">{resolved ? "Nothing resolved yet." : "No open errors. 🎉"}</p>}>
+      <Table head={["Error", "Where", "Times", "Last seen", ""]} empty={!rows.length && <p className="p-6 text-center text-sm text-muted">{resolved ? "Nothing resolved yet." : "No open errors."}</p>}>
         {rows.map((e) => (
           <tr key={e.id} className="align-top">
             <td className="max-w-xl px-4 py-3">

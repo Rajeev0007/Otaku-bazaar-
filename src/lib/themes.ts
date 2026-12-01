@@ -13,8 +13,10 @@ export type StoreTheme = {
 };
 
 export const THEMES = [
-  { id: "classic", name: "Classic dark", tagline: "The original premium look", swatch: ["#09090c", "#f0506e", "#23232c"], wallpaper: null },
-  { id: "light", name: "Classic light", tagline: "Clean and bright", swatch: ["#f7f6f3", "#e23c5c", "#e6e4df"], wallpaper: null },
+  { id: "classic", name: "Classic dark", tagline: "Black, red, nothing extra", swatch: ["#09090c", "#f0506e", "#23232c"], wallpaper: null },
+  { id: "light", name: "Classic light", tagline: "Paper white", swatch: ["#f7f6f3", "#e23c5c", "#e6e4df"], wallpaper: null },
+  { id: "liquid", name: "Liquid Glass", tagline: "Frosted glass over slow colour", swatch: ["#0b0d17", "#9ad7ff", "#c7a6ff"], wallpaper: null },
+  { id: "metal", name: "Black Metal", tagline: "Brushed steel and chrome", swatch: ["#060607", "#d9dde2", "#5b6068"], wallpaper: null },
   { id: "shinobi", name: "Shinobi Sunset", tagline: "Ninja orange with falling leaves", swatch: ["#0f0c0a", "#ff7a1a", "#3f8f4e"], wallpaper: "leaves" },
   { id: "cursed", name: "Cursed Energy", tagline: "Violet flames and sorcery", swatch: ["#07060f", "#8b5cf6", "#2563eb"], wallpaper: "flames" },
   { id: "sakura", name: "Sakura Night", tagline: "Cherry blossoms under the moon", swatch: ["#140b12", "#ff7eb6", "#c084fc"], wallpaper: "petals" },

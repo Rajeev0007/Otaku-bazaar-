@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (SIL Open Font License, see public/fonts/OFL-*.txt). Subset to Latin + ₹ / Japanese kana. */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("/fonts/dela.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* ───────────── Design tokens ─────────────
    Dark is the default; [data-theme="light"] swaps the palette. Components only use semantic tokens. */
 :root {
@@ -21,6 +36,7 @@
   --danger: #ff5c6c;
   --glass: rgb(18 18 23 / 0.72);
   --shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6);
+  --radius-btn: 0.5rem;
   color-scheme: dark;
 }
 
@@ -59,10 +75,11 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-glass: var(--glass);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Inter Display", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-jp: "Dela Gothic One", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --shadow-soft: var(--shadow);
-  --radius-card: 1.25rem;
+  --radius-card: 0.75rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-fade-up: fade-up 0.6s var(--ease-out-expo) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -103,9 +120,14 @@
   }
   ::selection { background: var(--accent); color: var(--accent-fg); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+  /* Wide, heavy display type gives the store its own voice instead of default system fonts. */
+  h1, h2 { font-family: var(--font-display); font-stretch: 112%; font-weight: 760; letter-spacing: -0.025em; text-wrap: balance; }
+  h3 { font-family: var(--font-display); font-stretch: 104%; letter-spacing: -0.01em; text-wrap: balance; }
   p { text-wrap: pretty; }
   img { -webkit-user-drag: none; }
+  /* Grid items default to min-width:auto, so a wide table or swipe rail inside one stretches the whole page
+     sideways on phones. Let them shrink; wide content scrolls inside its own box instead. */
+  .grid > * { min-width: 0; }
   input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
@@ -128,7 +150,10 @@
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .snap-rail { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
   .snap-rail > * { scroll-snap-align: start; }
-  .eyebrow { font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-stretch: 112%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .eyebrow::before { content: ""; width: 0.9rem; height: 2px; background: var(--accent); }
+  article .eyebrow::before { display: none; }
+  .jp { font-family: var(--font-jp); font-weight: 400; font-stretch: normal; font-synthesis: none; letter-spacing: 0.02em; }
 
   .prose-store { color: var(--muted); line-height: 1.75; font-size: 0.975rem; }
   .prose-store h2 { color: var(--fg); font-size: 1.35rem; font-weight: 650; margin: 2rem 0 0.75rem; }
@@ -320,14 +345,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
     [data-anime] .anime-hero-deco::before { animation: none; }
   }
   [data-anime] .anime-hero-deco::after {
-    content: var(--kanji); position: absolute; right: 4%; bottom: -6%; font-size: min(38vw, 22rem); line-height: 1; font-weight: 900;
-    color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--accent) 70%, transparent);
-    opacity: 0.35; filter: drop-shadow(0 0 24px var(--accent-soft));
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+    content: var(--kanji); position: absolute; right: 4%; bottom: -6%; font-size: min(38vw, 22rem); line-height: 1; font-weight: 400;
+    /* Solid, faint fill: outline strokes show the font's overlapping inner shapes and look broken. */
+    color: color-mix(in srgb, var(--accent) 16%, transparent);
+    font-family: var(--font-jp); font-stretch: normal; font-synthesis: none;
   }
   [data-anime="manga"] .anime-hero-deco::before { background: repeating-conic-gradient(from 0deg at 72% 45%, rgb(0 0 0 / 0.16) 0deg 1deg, transparent 1deg 6deg); }
-  [data-anime="manga"] .anime-hero-deco::after { -webkit-text-stroke: 3px #fff; opacity: 0.5; }
-  [data-anime="neon"] .anime-hero-deco::after { -webkit-text-stroke: 2px var(--accent); filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 30px var(--accent-2)); opacity: 0.55; animation: neon-flicker 6s steps(1) infinite; }
+  [data-anime="manga"] .anime-hero-deco::after { color: rgb(255 255 255 / 0.22); }
+  [data-anime="neon"] .anime-hero-deco::after { color: color-mix(in srgb, var(--accent) 22%, transparent); text-shadow: 0 0 18px var(--accent), 0 0 40px var(--accent-2); animation: neon-flicker 6s steps(1) infinite; }
   [data-anime] .anime-hero-frame { box-shadow: var(--glow); }
   [data-anime="manga"] .anime-hero-frame { border: 3px solid #0b0b0b; box-shadow: 6px 6px 0 0 #0b0b0b; }
 
@@ -342,3 +367,139 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
 
 @keyframes speedlines { to { transform: rotate(360deg); } }
 @keyframes neon-flicker { 0%, 100% { opacity: 0.55; } 47% { opacity: 0.55; } 48% { opacity: 0.2; } 49% { opacity: 0.6; } 72% { opacity: 0.55; } 73% { opacity: 0.25; } 74% { opacity: 0.55; } }
+
+/* ───────────── Liquid Glass ─────────────
+   Frosted, refractive panels over a slowly moving colour field. The colour field is one fixed layer animated
+   with transform only (GPU), so it stays smooth; phones get the same look without live backdrop blur. */
+[data-anime="liquid"] {
+  --bg: #0b0d17;
+  --surface: rgb(255 255 255 / 0.06);
+  --surface-2: rgb(255 255 255 / 0.09);
+  --surface-3: rgb(255 255 255 / 0.14);
+  --line: rgb(255 255 255 / 0.12);
+  --line-strong: rgb(255 255 255 / 0.26);
+  --fg: #f4f7ff;
+  --muted: #aab3cc;
+  --subtle: #7a839c;
+  --accent: #9ad7ff;
+  --accent-2: #c7a6ff;
+  --accent-fg: #06121c;
+  --accent-soft: rgb(154 215 255 / 0.14);
+  --gold: #ffd9a0;
+  --glass: rgb(20 24 40 / 0.45);
+  --glow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 18px 50px -18px rgb(0 0 0 / 0.7);
+  --wash: none;
+  --radius-card: 1.1rem;
+  --radius-btn: 999px;
+  color-scheme: dark;
+}
+[data-anime="liquid"] body::before {
+  content: ""; position: fixed; inset: -20%; z-index: -30; pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 18% 22%, rgb(120 190 255 / 0.55), transparent 70%),
+    radial-gradient(34% 30% at 82% 18%, rgb(199 166 255 / 0.5), transparent 70%),
+    radial-gradient(40% 36% at 70% 85%, rgb(255 140 200 / 0.35), transparent 70%),
+    radial-gradient(36% 30% at 25% 80%, rgb(90 240 220 / 0.3), transparent 70%),
+    #0b0d17;
+  filter: blur(40px) saturate(130%);
+  animation: liquid-drift 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes liquid-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-4%, 3%, 0) rotate(-6deg) scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) { [data-anime="liquid"] body::before { animation: none; } }
+@layer components {
+  /* Glass panels: translucent fill, bright top edge (the "specular" highlight), soft depth. */
+  [data-anime="liquid"] :is(.rounded-2xl.border, .rounded-\[var\(--radius-card\)\].border, .anime-card > :first-child, aside[role="dialog"], [role="menu"]) {
+    background-color: rgb(255 255 255 / 0.07);
+    border-color: rgb(255 255 255 / 0.16);
+    box-shadow: var(--glow);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+  }
+  [data-anime="liquid"] .glass { background: rgb(14 18 32 / 0.42); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08); }
+  [data-anime="liquid"] .btn-primary { background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(205 230 255 / 0.85)); color: #071422; box-shadow: inset 0 1px 0 #fff, 0 8px 22px -10px rgb(154 215 255 / 0.9); }
+  [data-anime="liquid"] .anime-hero-deco { display: none; }
+  [data-anime="liquid"] .anime-hero-frame { box-shadow: var(--glow); border: 1px solid rgb(255 255 255 / 0.18); }
+  [data-anime="liquid"] .section-title::after { background: linear-gradient(90deg, #fff, var(--accent) 50%, transparent); height: 0.18rem; transform: none; border-radius: 999px; }
+  [data-anime="liquid"] .eyebrow::before { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  [data-anime="liquid"] input, [data-anime="liquid"] select, [data-anime="liquid"] textarea { background-color: rgb(255 255 255 / 0.06); }
+  /* Phones: same glass look without live blur (it stutters on scroll). */
+  @media (max-width: 767px) {
+    [data-anime="liquid"] :is(.rounded-2xl.border, .rounded-\[var\(--radius-card\)\].border, .anime-card > :first-child, aside[role="dialog"], [role="menu"]) {
+      backdrop-filter: none; -webkit-backdrop-filter: none; background-color: rgb(30 36 58 / 0.72);
+    }
+    /* Header, tab bar and sticky buy bar sit over content: keep them readable without blur. */
+    [data-anime="liquid"] .glass { background: rgb(12 16 30 / 0.92); }
+  }
+}
+
+/* ───────────── Black Metal ─────────────
+   Near-black with brushed-steel texture, chrome headings and machined edges. */
+[data-anime="metal"] {
+  --bg: #060607;
+  --surface: #0f1012;
+  --surface-2: #17181b;
+  --surface-3: #212327;
+  --line: rgb(220 226 232 / 0.09);
+  --line-strong: rgb(220 226 232 / 0.22);
+  --fg: #eceef1;
+  --muted: #9a9fa8;
+  --subtle: #6b7079;
+  --accent: #d9dde2;
+  --accent-2: #8b9099;
+  --accent-fg: #0a0b0c;
+  --accent-soft: rgb(217 221 226 / 0.1);
+  --gold: #c9a86a;
+  --danger: #ff4d4d;
+  --glass: rgb(10 10 12 / 0.86);
+  --glow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px rgb(220 226 232 / 0.14), 0 16px 40px -18px #000;
+  --kanji: "鋼";
+  --wash: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px), radial-gradient(1200px 600px at 50% -10%, rgb(200 210 225 / 0.08), transparent 60%);
+  --radius-card: 0.35rem;
+  --radius-btn: 0.25rem;
+  color-scheme: dark;
+}
+@layer components {
+  [data-anime="metal"] h1, [data-anime="metal"] .section-title {
+    background: linear-gradient(180deg, #ffffff 0%, #c9ced6 38%, #6f747c 52%, #e6e9ee 70%, #9aa0a8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  }
+  [data-anime="metal"] .section-title::after { background: linear-gradient(90deg, #d9dde2, #5b6068 60%, transparent); height: 2px; transform: none; border-radius: 0; }
+  [data-anime="metal"] .btn-primary {
+    background: linear-gradient(180deg, #f3f5f7 0%, #c4c9d0 45%, #9aa0a8 55%, #dfe3e8 100%);
+    color: #0a0b0c; box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #6f747c, 0 6px 18px -10px #000;
+  }
+  [data-anime="metal"] .btn-primary:hover { filter: brightness(1.06); }
+  [data-anime="metal"] :is(.rounded-2xl.border, .anime-card > :first-child) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.015) 0 1px, transparent 1px 3px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  [data-anime="metal"] .anime-card:hover > :first-child { box-shadow: var(--glow); }
+  [data-anime="metal"] .eyebrow { color: #c4c9d0; }
+  [data-anime="metal"] .eyebrow::before { background: linear-gradient(90deg, #fff, #6f747c); }
+  [data-anime="metal"] .anime-hero-deco::before { background: repeating-linear-gradient(100deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px); animation: none; mask-image: linear-gradient(90deg, transparent 30%, #000); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); inset: 0; }
+  /* Solid fill: background-clip:text punches holes where the glyph's contours overlap. */
+  [data-anime="metal"] .anime-hero-deco::after { color: rgb(200 206 216 / 0.09); }
+}
+
+/* ───────────── Anime themes: hand-made details ─────────────
+   Screentone dots (the printed-manga texture) on hero and promo panels, and an ink rule under section titles. */
+@layer components {
+  :is([data-anime="shinobi"], [data-anime="cursed"], [data-anime="sakura"], [data-anime="neon"]) .anime-hero-frame::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.09) 1px, transparent 1.3px) 0 0 / 7px 7px;
+    mask-image: linear-gradient(115deg, transparent 45%, #000 85%); -webkit-mask-image: linear-gradient(115deg, transparent 45%, #000 85%);
+  }
+  [data-anime="manga"] .anime-hero-frame::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(circle at 1px 1px, rgb(0 0 0 / 0.35) 1px, transparent 1.4px) 0 0 / 6px 6px;
+    mask-image: linear-gradient(115deg, transparent 50%, #000 90%); -webkit-mask-image: linear-gradient(115deg, transparent 50%, #000 90%);
+  }
+  /* Japanese label next to section eyebrows on anime themes, e.g. "NEW · 新着". */
+  [data-anime] .eyebrow[data-jp]::after { content: attr(data-jp); font-family: var(--font-jp); font-weight: 400; font-stretch: normal; font-synthesis: none; letter-spacing: 0.05em; text-transform: none; color: var(--accent); opacity: 0.85; }
+  [data-anime="liquid"] .eyebrow[data-jp]::after, [data-anime="metal"] .eyebrow[data-jp]::after { content: none; }
+}
