@@ -53,11 +53,14 @@ test("wrong password shows a generic error", async ({ page }) => {
   await login(page, "customer@otakubazaar.test");
   await expect(page).toHaveURL(/\/account/);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/login/); // really signed out
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill("customer@otakubazaar.test");
   await page.getByLabel("Password", { exact: true }).fill("not-the-password1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+  await expect(page.getByText(/Incorrect email or password/)).toBeVisible();
 });
 
 test("customers and under-privileged staff cannot reach admin areas", async ({ page }) => {

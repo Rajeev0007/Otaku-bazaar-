@@ -52,11 +52,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         {!user.emailVerifiedAt && <ResendVerification email={user.email} />}
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Tile href="/wishlist" icon="heart" title="Wishlist" body={`${wishlistCount} saved item${wishlistCount === 1 ? "" : "s"}`} />
         <Tile href="/cart" icon="bag" title="Cart" body="Review saved items" />
         <Tile href="/account/orders" icon="package" title="Orders" body={`${orderCount} order${orderCount === 1 ? "" : "s"}`} />
         <Tile href="/account/support" icon="mail" title="Help & support" body="Your messages with us" />
+        <Tile href="/account/security" icon="shield" title="Sign-in & security" body={user.twoStep ? "Two-step sign-in is on" : "Turn on two-step sign-in"} />
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">

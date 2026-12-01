@@ -280,6 +280,10 @@ export async function saveSettingsAction(raw: unknown): Promise<AdminResult> {
     r.announcements?.forEach((a, i) => typeof a?.href === "string" && a.href.trim() && patch.announcements?.[i]?.href !== a.href.trim() && bad.push(`Announcement ${i + 1} link`));
     for (const [k, v] of Object.entries(r.social ?? {})) if (typeof v === "string" && v.trim() && (patch.social as Record<string, string> | undefined)?.[k] !== v.trim()) bad.push(`${k} link`);
     if (bad.length) return { ok: false, error: `Use a page path like /shop or a full https:// link for: ${bad.join(", ")}.` };
+    if (patch.security?.requireStaffTwoStep) {
+      const me = await db.user.findUniqueOrThrow({ where: { id: actorId }, select: { totpEnabledAt: true } });
+      if (!me.totpEnabledAt) return { ok: false, error: "Turn on two-step sign-in for your own account first (My account → Sign-in & security), so you don't lock yourself out." };
+    }
     await updateStoreSettings(patch);
     await audit({ actorId, action: "settings.update", entityType: "Setting", entityId: "store", data: patch as object });
     revalidatePath("/", "layout");
@@ -749,5 +753,20 @@ export async function deleteFaqAction(id: string): Promise<AdminResult> {
     revalidatePath("/support");
     revalidatePath("/admin/faq");
     return { ok: true, message: "FAQ deleted." };
+  });
+}
+
+// ── Two-step sign-in (staff) ──
+
+export async function resetStaffTwoStepAction(userId: string): Promise<AdminResult> {
+  return guarded("staff.manage", async (actorId) => {
+    const id = z.string().max(40).parse(userId);
+    if (id === actorId) return { ok: false, error: "Turn your own two-step sign-in off from My account → Sign-in & security." };
+    const actorIsSuper = (await db.userRole.count({ where: { userId: actorId, role: { key: "super_admin" } } })) > 0;
+    if (!actorIsSuper) return { ok: false, error: "Only a Super Admin can reset two-step sign-in." };
+    const { resetTwoStepFor } = await import("@/server/auth/two-step");
+    await resetTwoStepFor(id, actorId);
+    revalidatePath("/admin/staff");
+    return { ok: true, message: "Two-step sign-in reset. They've been signed out." };
   });
 }

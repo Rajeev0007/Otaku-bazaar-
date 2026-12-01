@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { claimOwner, issueSetupCode, SetupError } from "@/server/setup";
-import { startSession } from "@/server/auth/session";
+import { beginSignIn } from "@/server/auth/session";
 import { enforceRateLimit, RateLimitError } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/request";
 import { fieldErrors } from "@/lib/validation";
@@ -12,19 +12,20 @@ export type SetupFormState = { error?: string; fieldErrors?: Record<string, stri
 
 export async function claimOwnerAction(_: SetupFormState, form: FormData): Promise<SetupFormState> {
   const values = { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? "") };
+  let next = "/admin?welcome=owner";
   try {
     await enforceRateLimit(`setup:${await clientIp()}`, 10, 15 * 60);
     // Global ceiling too, so guessing from many IPs is still capped (~2^40 possible codes).
     await enforceRateLimit("setup:all", 100, 60 * 60);
     const user = await claimOwner({ code: form.get("code"), name: form.get("name"), email: form.get("email"), password: form.get("password") });
-    await startSession(user.id);
+    next = await beginSignIn(user.id, next);
   } catch (err) {
     if (err instanceof z.ZodError) return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrors(err), values };
     if (err instanceof SetupError || err instanceof RateLimitError) return { error: err.message, values };
     console.error("[setup]", err);
     return { error: "Something went wrong. Please try again.", values };
   }
-  redirect("/admin?welcome=owner");
+  redirect(next);
 }
 
 export async function newSetupCodeAction(): Promise<SetupFormState> {

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { safeEqual, unsign } from "@/server/security/crypto";
 import { AuthError, findOrCreateOAuthUser } from "@/server/auth/service";
-import { startSession } from "@/server/auth/session";
+import { beginSignIn } from "@/server/auth/session";
 import { appUrl } from "@/lib/utils";
 
 const OAUTH_COOKIE = "ob_oauth";
@@ -68,8 +68,7 @@ export async function GET(req: Request) {
       avatarUrl: info.picture,
     });
     if (user.status !== "ACTIVE") return fail("suspended");
-    await startSession(user.id);
-    return NextResponse.redirect(appUrl(saved.next));
+    return NextResponse.redirect(appUrl(await beginSignIn(user.id, saved.next)));
   } catch (err) {
     if (err instanceof AuthError) return fail("oauth_email");
     console.error("[oauth] google callback failed", err);

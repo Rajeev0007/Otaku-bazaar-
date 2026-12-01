@@ -8,7 +8,7 @@ import { getSetupStatus } from "@/server/admin/setup-status";
 import { COUNTED_ORDER } from "@/server/analytics/reports";
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  await requireStaff("dashboard.view", "/admin");
+  const me = await requireStaff("dashboard.view", "/admin");
   const welcome = (await searchParams).welcome === "owner";
   const since30 = new Date(Date.now() - 30 * 86_400_000);
   const [revenue, toFulfil, customers, newCustomers, activeProducts, outOfStock, low, subscribers, activity, topViewed, pendingQuestions, carts] = await Promise.all([
@@ -26,7 +26,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     db.cart.count({ where: { status: "ACTIVE", items: { some: {} } } }),
   ]);
   const aov = revenue._count ? Math.round((revenue._sum.grandTotal ?? 0) / revenue._count) : 0;
-  const setup = await getSetupStatus();
+  const setup = await getSetupStatus(me.id);
   const pending = setup.filter((i) => !i.ok && i.required);
 
   return (

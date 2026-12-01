@@ -35,6 +35,13 @@ The build creates all store tables and default content, and prints a line like:
 You're taken to **/admin**. The setup code stops working once the owner exists.
 Lost the code? Click **Generate a new code** on the setup page; it appears in Vercel → **Logs**.
 
+## 3b. Lock down the admin (5 minutes, strongly recommended)
+
+1. **AUTH_SECRET:** Vercel → Settings → Environment Variables → add `AUTH_SECRET` with 32+ random characters (for example from a password manager) → Redeploy. Do this before you paste any API keys in the admin, and never change it afterwards.
+2. **Two-step sign-in:** in the store, open **My account → Sign-in & security → Turn on two-step sign-in**, scan the QR code with Google Authenticator (or any authenticator app), and save the recovery codes somewhere safe.
+3. **Require it for staff:** Admin → Store settings → **Admin security** → tick *Require two-step sign-in for all staff* → Save.
+4. Optional: add `CRON_SECRET` (any random text) so only Vercel can run the daily clean-up job (`/api/cron/maintenance`, 3:00 AM IST).
+
 ## 4. Finish in the admin panel
 
 The dashboard shows a **Launch setup** checklist. Each item links to the right screen:

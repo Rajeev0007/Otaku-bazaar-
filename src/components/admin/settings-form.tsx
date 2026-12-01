@@ -70,6 +70,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
     theme: initial.appearance.theme as ThemeId,
     shopperChoice: initial.appearance.shopperChoice,
     wallpapers: initial.appearance.wallpapers,
+    requireStaffTwoStep: initial.security.requireStaffTwoStep,
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -110,6 +111,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
         maintenanceMode: s.maintenanceMode,
         maintenanceMessage: s.maintenanceMessage,
         appearance: { theme: s.theme, shopperChoice: s.shopperChoice, wallpapers: s.wallpapers },
+        security: { requireStaffTwoStep: s.requireStaffTwoStep },
       });
       if (!r.ok) return setError(r.error + (r.fieldErrors ? ` ${Object.entries(r.fieldErrors).map(([k, v]) => `${k}: ${v}`).join(", ")}` : ""));
       toast({ title: "Settings saved" });
@@ -240,6 +242,11 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
           <Field label="Email" htmlFor="goEmail"><Input id="goEmail" type="email" value={s.goEmail} onChange={set("goEmail")} /></Field>
           <Field label="Phone" htmlFor="goPhone"><Input id="goPhone" value={s.goPhone} onChange={set("goPhone")} /></Field>
         </div>
+      </section>
+      <section className={`${box} lg:col-span-2`}>
+        <h2 className="font-semibold">Admin security</h2>
+        <Checkbox label="Require two-step sign-in (authenticator app) for all staff" checked={s.requireStaffTwoStep} onChange={set("requireStaffTwoStep")} />
+        <p className="text-xs text-muted">Recommended. Staff without it are sent to My account → Sign-in &amp; security before they can open the admin. Turn it on for your own account first. Staff sessions already end after 24 hours idle or 7 days.</p>
       </section>
       <section className={`${box} lg:col-span-2`}>
         <h2 className="font-semibold">Maintenance mode</h2>

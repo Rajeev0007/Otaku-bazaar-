@@ -6,6 +6,9 @@ import { hasPermission, type Permission } from "@/server/auth/permissions";
 import { clientIp, userAgent } from "@/server/request";
 import { mergeGuestCartIntoUser } from "@/server/cart/service";
 import { GUEST_CART_COOKIE, guestCartTokenFromCookie } from "@/server/cart/cookies";
+import { db } from "@/server/db";
+import { getAuthSecret } from "@/server/secrets";
+import { sign, unsign } from "@/server/security/crypto";
 
 const secure = process.env.NODE_ENV === "production";
 // __Host- prefix forces Secure, Path=/ and no Domain, so subdomains cannot set or read it.
@@ -33,6 +36,41 @@ export async function startSession(userId: string) {
   }
 }
 
+// ── Two-step sign-in ──
+// After the password (or Google, or a reset link) succeeds for an account with two-step on, no session is
+// created yet: a signed 10-minute cookie remembers who is half-way through, and /login/two-step asks for the code.
+export const TWO_STEP_COOKIE = secure ? "__Host-ob_2step" : "ob_2step";
+const TWO_STEP_MINUTES = 10;
+
+/** Starts a session, or the two-step check if the account has it on. Returns where to go next. */
+export async function beginSignIn(userId: string, next: string): Promise<string> {
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { totpEnabledAt: true } });
+  if (!u.totpEnabledAt) {
+    await startSession(userId);
+    return next;
+  }
+  const payload = JSON.stringify({ u: userId, e: Date.now() + TWO_STEP_MINUTES * 60_000, n: next });
+  (await cookies()).set(TWO_STEP_COOKIE, sign(payload, await getAuthSecret()), { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: TWO_STEP_MINUTES * 60 });
+  return "/login/two-step";
+}
+
+/** Who is waiting for the second step (or null if the cookie is missing, tampered with or expired). */
+export async function pendingTwoStep(): Promise<{ userId: string; next: string } | null> {
+  const raw = unsign((await cookies()).get(TWO_STEP_COOKIE)?.value, await getAuthSecret());
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as { u: string; e: number; n: string };
+    if (typeof p.u !== "string" || typeof p.e !== "number" || p.e < Date.now()) return null;
+    return { userId: p.u, next: typeof p.n === "string" ? p.n : "/account" };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingTwoStep() {
+  (await cookies()).delete(TWO_STEP_COOKIE);
+}
+
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
@@ -58,6 +96,7 @@ export async function requireStaff(permission?: Permission, next = "/admin"): Pr
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (!user.isStaff || (permission && !hasPermission(user.permissions, permission))) redirect("/forbidden");
+  if (!user.twoStep && (await staffTwoStepRequired())) redirect("/account/security?required=1");
   return user;
 }
 
@@ -65,9 +104,15 @@ export async function requireStaff(permission?: Permission, next = "/admin"): Pr
 export async function assertPermission(permission: Permission): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user || !user.isStaff || !hasPermission(user.permissions, permission)) throw new ForbiddenError();
+  if (!user.twoStep && (await staffTwoStepRequired())) throw new ForbiddenError();
   return user;
 }
 
 export function can(user: SessionUser | null, permission: Permission) {
   return !!user?.isStaff && hasPermission(user.permissions, permission);
+}
+
+async function staffTwoStepRequired() {
+  const { getStoreSettings } = await import("@/server/settings");
+  return (await getStoreSettings()).security.requireStaffTwoStep;
 }

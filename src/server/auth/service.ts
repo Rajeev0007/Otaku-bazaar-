@@ -29,6 +29,7 @@ export class AuthError extends Error {
 export type SessionUser = Pick<User, "id" | "email" | "name" | "isStaff" | "emailVerifiedAt" | "avatarUrl" | "phone" | "marketingOptIn"> & {
   permissions: Set<string>;
   sessionId: string;
+  twoStep: boolean;
 };
 
 // ── Registration & verification ──
@@ -189,6 +190,7 @@ export async function getUserBySessionToken(token: string | undefined): Promise<
     marketingOptIn: u.marketingOptIn,
     permissions,
     sessionId: session.id,
+    twoStep: !!u.totpEnabledAt,
   };
 }
 

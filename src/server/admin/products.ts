@@ -7,7 +7,7 @@ import { syncProductAggregates } from "@/server/catalog/sync";
 import { slugify } from "@/lib/utils";
 
 const money = z.coerce.number().min(0).max(10_000_000).transform((rupees) => Math.round(rupees * 100));
-const optionalMoney = z.union([z.literal(""), z.null(), z.undefined(), money]).transform((v) => (typeof v === "number" ? v : null));
+const optionalMoney = z.union([z.literal(""), z.null(), money]).optional().transform((v) => (typeof v === "number" ? v : null));
 const optionalText = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
 
 export const variantInput = z.object({

@@ -106,6 +106,12 @@ export const storeSettingsSchema = z.object({
       wallpapers: z.boolean().default(true), // animated backgrounds on anime themes
     })
     .prefault({}),
+  security: z
+    .object({
+      // Every staff account must use an authenticator app before it can open the admin.
+      requireStaffTwoStep: z.boolean().default(false),
+    })
+    .prefault({}),
   maintenanceMode: z.boolean().default(false),
   maintenanceMessage: z.string().default("We're upgrading the store. Back shortly."),
 });

@@ -46,6 +46,11 @@ model User {
   failedLogins    Int        @default(0)
   lockedUntil     DateTime?
   lastLoginAt     DateTime?
+  // Two-step sign-in (authenticator app). Secret is AES-GCM encrypted; recovery codes are SHA-256 hashes.
+  totpSecret      String?
+  totpEnabledAt   DateTime?
+  totpLastStep    Int?
+  recoveryCodeHashes String[] @default([])
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

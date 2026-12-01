@@ -43,7 +43,7 @@ Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwi
 - Inventory: variant-level stock with an atomic, oversell-proof stock ledger, low/out-of-stock views, adjust or count, and per-variant history.
 - Categories and anime franchises, homepage sections and banners, policy pages (Markdown), store settings (announcement bar, shipping thresholds, tax display, support, social, maintenance mode), staff roles, and an audit log.
 
-**Security**: server-side validation (zod) everywhere; prices are always read from the database; session tokens, reset tokens and email tokens are stored only as SHA-256 hashes; account lockout plus Postgres-backed rate limiting; same-origin checks; CSP and security headers; a safe Markdown renderer (never raw HTML); open-redirect protection; audit logging.
+**Security** (see [SECURITY.md](SECURITY.md)): optional or required two-step sign-in for staff; nonce-based CSP; patched dependencies with `npm audit` in CI and Dependabot; payment integrity checks (late payments for cancelled orders are refunded, amounts verified, refund caps); server-side validation (zod) everywhere; prices are always read from the database; session tokens, reset tokens and email tokens are stored only as SHA-256 hashes; account lockout plus Postgres-backed rate limiting; same-origin checks; CSP and security headers; a safe Markdown renderer (never raw HTML); open-redirect protection; audit logging.
 
 ## Run locally
 
@@ -129,4 +129,4 @@ The database schema already contains the tables for every later phase (orders, p
 | 5 | Shiprocket (book courier, labels, webhook tracking), returns/exchanges/replacements with restock and partial refunds, simpler mobile-friendly product editor | ✅ Done |
 | 6 | Verified reviews, support tickets + help widget + FAQs, loyalty points, gift cards, back-in-stock emails, data export/account deletion | ✅ Done |
 | 7 | Analytics dashboard, consent-aware GA4/Meta Pixel | ✅ Done. Blog, multi-currency/markets and abandoned-cart emails are still to do |
-| 8 | Security review, performance tuning, load tests, production hardening | |
+| 8 | Security review and production hardening | ✅ Done (load testing still to do) |

@@ -124,9 +124,11 @@ describe("support tickets", () => {
     const r = await placeOrder(input({ email }), cart, { userId: null });
     const base = { name: "Asha Rao", category: "order", subject: "Where is my parcel?", message: "It has been a week and no update yet." };
 
-    const other = await createTicket({ ...base, email: "someone-else@test.local", orderNumber: r.number }, null);
+    // Knowing the number (and even the email) isn't enough: only someone who can view the order links it.
+    const other = await createTicket({ ...base, email, orderNumber: r.number }, null, { canLinkOrder: false });
     expect(other.orderId).toBeNull();
-    const mine = await createTicket({ ...base, email, orderNumber: r.number.toLowerCase() }, null);
+    expect((await db.ticketMessage.findFirstOrThrow({ where: { ticketId: other.id } })).body).toMatch(/Not verified/);
+    const mine = await createTicket({ ...base, email, orderNumber: r.number.toLowerCase() }, null, { canLinkOrder: true });
     expect(mine).toMatchObject({ orderId: r.orderId, priority: "HIGH", status: "OPEN" });
 
     const staff = await makeUser();

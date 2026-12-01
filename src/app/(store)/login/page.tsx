@@ -14,6 +14,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   oauth: "Google sign-in didn't complete. Please try again.",
   oauth_email: "Your Google email isn't verified. Verify it with Google or sign in with a password.",
   suspended: "This account is not active. Please contact support.",
+  two_step_expired: "Your sign-in timed out. Please sign in again.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {

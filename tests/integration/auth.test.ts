@@ -27,11 +27,23 @@ describe("authentication", () => {
     await expect(authenticate(email(), "whatever1", ip())).rejects.toThrow("Incorrect email or password.");
   });
 
-  it("locks the account after repeated failures", async () => {
+  it("pauses an IP after repeated failures for an account, without locking the real owner out", async () => {
     const e = email();
     await registerUser({ name: "C", email: e, password: "secret123" });
-    for (let i = 0; i < 5; i++) await authenticate(e, "nope12345", ip()).catch(() => undefined);
-    await expect(authenticate(e, "secret123", ip())).rejects.toMatchObject({ code: "LOCKED" });
+    const attacker = ip();
+    for (let i = 0; i < 5; i++) await authenticate(e, "nope12345", attacker).catch(() => undefined);
+    await expect(authenticate(e, "secret123", attacker)).rejects.toMatchObject({ code: "LOCKED" });
+    // The owner, signing in from their own connection, still gets in.
+    await expect(authenticate(e, "secret123", ip())).resolves.toMatchObject({ email: e });
+  });
+
+  it("gives the same error for unknown emails, Google-only accounts and wrong passwords", async () => {
+    const e = email();
+    await registerUser({ name: "D", email: e, password: "secret123" });
+    const g = email();
+    await db.user.create({ data: { email: g } });
+    const msgs = await Promise.all([authenticate(e, "wrong1234", ip()), authenticate(g, "wrong1234", ip()), authenticate(email(), "wrong1234", ip())].map((p) => p.then(() => "ok", (err: Error) => err.message)));
+    expect(new Set(msgs).size).toBe(1);
   });
 
   it("rate-limits attempts per IP", async () => {

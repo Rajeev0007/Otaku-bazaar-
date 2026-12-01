@@ -45,7 +45,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
   if (!key) {
     if (process.env.NODE_ENV === "production") {
       await db.notification.update({ where: { id: record.id }, data: { status: "SKIPPED", error: "Email not set up (Admin → Integrations)" } });
-      console.error(`[email] Email is not set up in Admin → Integrations; "${email.subject}" to ${email.to} was not sent`);
+      console.error(`[email] Email is not set up in Admin → Integrations; "${email.template}" to ${maskEmail(email.to)} was not sent`);
       return false;
     }
     console.info(`\n[email:dev] To: ${email.to}\nSubject: ${email.subject}\n${email.text}\n`);
@@ -74,4 +74,10 @@ export async function sendEmail(email: Email): Promise<boolean> {
     console.error("[email] send failed", message);
     return false;
   }
+}
+
+/** "asha@gmail.com" → "a***@gmail.com" for logs. */
+export function maskEmail(e: string) {
+  const [u, d] = e.split("@");
+  return d ? `${(u ?? "").slice(0, 1)}***@${d}` : "***";
 }

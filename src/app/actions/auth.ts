@@ -12,7 +12,7 @@ import {
   resetPassword,
   sendVerificationEmail,
 } from "@/server/auth/service";
-import { endSession, getCurrentUser, startSession } from "@/server/auth/session";
+import { beginSignIn, clearPendingTwoStep, endSession, getCurrentUser, pendingTwoStep, startSession } from "@/server/auth/session";
 import { RateLimitError, enforceRateLimit } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/request";
 import { db } from "@/server/db";
@@ -34,15 +34,32 @@ function failure(err: unknown): FormState {
 }
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
-  const next = safeRedirectPath(String(form.get("next") ?? ""), "/account");
+  let next = safeRedirectPath(String(form.get("next") ?? ""), "/account");
   try {
     const input = loginSchema.parse({ email: form.get("email"), password: form.get("password") });
     const user = await authenticate(input.email, input.password, await clientIp());
-    await startSession(user.id);
+    next = await beginSignIn(user.id, next);
   } catch (err) {
     return { ...failure(err), values: echo(form, ["email"]) };
   }
   redirect(next);
+}
+
+/** Second step of sign-in: authenticator code or recovery code. */
+export async function twoStepAction(_: FormState, form: FormData): Promise<FormState> {
+  const pending = await pendingTwoStep();
+  if (!pending) redirect("/login?error=two_step_expired");
+  const { checkSecondFactor, TwoStepError } = await import("@/server/auth/two-step");
+  try {
+    const used = await checkSecondFactor(pending.userId, String(form.get("code") ?? "").slice(0, 20));
+    await clearPendingTwoStep();
+    await startSession(pending.userId);
+    if (used === "recovery") redirect("/account/security?recovery_used=1");
+  } catch (err) {
+    if (err instanceof TwoStepError || err instanceof RateLimitError) return { error: err.message };
+    throw err;
+  }
+  redirect(safeRedirectPath(pending.next, "/account"));
 }
 
 export async function registerAction(_: FormState, form: FormData): Promise<FormState> {
@@ -83,15 +100,17 @@ export async function forgotPasswordAction(_: FormState, form: FormData): Promis
 export async function resetPasswordAction(_: FormState, form: FormData): Promise<FormState> {
   const password = String(form.get("password") ?? "");
   if (password !== String(form.get("confirm") ?? "")) return { error: "Passwords don't match.", fieldErrors: { confirm: "Passwords don't match" } };
+  let next = "/account?reset=1";
   try {
     await enforceRateLimit(`reset-submit:${await clientIp()}`, 20, 60 * 60);
     const userId = await resetPassword(String(form.get("token") ?? ""), password);
-    await startSession(userId);
+    // A reset link proves the inbox, not the phone: accounts with two-step still need the code.
+    next = await beginSignIn(userId, next);
   } catch (err) {
     if (err instanceof z.ZodError) return { error: err.issues[0]?.message ?? "Invalid password.", fieldErrors: { password: err.issues[0]?.message ?? "Invalid" } };
     return failure(err);
   }
-  redirect("/account?reset=1");
+  redirect(next);
 }
 
 export async function resendVerificationAction(): Promise<FormState> {
