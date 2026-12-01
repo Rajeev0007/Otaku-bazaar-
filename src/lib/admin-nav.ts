@@ -48,6 +48,7 @@ export const ADMIN_NAV: { section: string; items: NavItem[] }[] = [
     section: "Content",
     items: [
       { href: "/admin/homepage", label: "Homepage", icon: "home", permission: "content.write" },
+      { href: "/admin/menus", label: "Menus", icon: "list", permission: "content.write" },
       { href: "/admin/blog", label: "Blog", icon: "edit", permission: "content.write" },
       { href: "/admin/pages", label: "Pages & policies", icon: "list", permission: "content.write" },
       { href: "/admin/faq", label: "FAQs", icon: "info", permission: "content.write" },

@@ -123,26 +123,25 @@ export function renderDemoArt(opts: { kind: string; color?: string; label?: stri
   const ink = v === 3 ? "#111118" : accent;
 
   if (kind === "banner") {
+    // Flat poster style: solid ground, one hard accent slab and speed lines. No glows or soft gradients.
+    const x = 980 + (seed % 140);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
-<defs><radialGradient id="g" cx="${70 + (seed % 20)}%" cy="40%" r="70%"><stop offset="0" stop-color="${accent}" stop-opacity=".55"/><stop offset="1" stop-color="#0b0b10" stop-opacity="0"/></radialGradient>
-<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121219"/><stop offset="1" stop-color="#07070a"/></linearGradient></defs>
-<rect width="1600" height="700" fill="url(#b)"/><rect width="1600" height="700" fill="url(#g)"/>
-<g opacity=".08" stroke="#fff">${Array.from({ length: 16 }, (_, i) => `<line x1="${i * 110}" y1="0" x2="${i * 110 - 300}" y2="700"/>`).join("")}</g>
-<text x="1540" y="640" text-anchor="end" font-size="420" font-weight="900" fill="#fff" opacity=".04">${mark}</text>
-<circle cx="${1100 + (seed % 120)}" cy="330" r="190" fill="none" stroke="${accent}" stroke-width="3" opacity=".7"/>
-<circle cx="${1100 + (seed % 120)}" cy="330" r="130" fill="${accent}" opacity=".18"/>
+<rect width="1600" height="700" fill="#0d0d12"/>
+<polygon points="${x},0 1600,0 1600,700 ${x - 260},700" fill="${accent}" opacity=".9"/>
+<polygon points="${x - 70},0 ${x - 40},0 ${x - 300},700 ${x - 330},700" fill="${accent}" opacity=".9"/>
+<g stroke="#0d0d12" stroke-width="3" opacity=".35">${Array.from({ length: 14 }, (_, i) => `<line x1="${x + 40 + i * 48}" y1="0" x2="${x - 220 + i * 48}" y2="700"/>`).join("")}</g>
+<text x="1540" y="640" text-anchor="end" font-size="420" font-weight="900" fill="#0d0d12" opacity=".22">${mark}</text>
+<g opacity=".06" stroke="#fff">${Array.from({ length: 9 }, (_, i) => `<line x1="${i * 110}" y1="0" x2="${i * 110 - 300}" y2="700"/>`).join("")}</g>
 </svg>`;
   }
 
+  const ground = v === 2 ? "#1b1b22" : "#131319";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
-<defs>
-<radialGradient id="glow" cx="${40 + (seed % 25)}%" cy="${35 + (seed % 15)}%" r="65%"><stop offset="0" stop-color="${accent}" stop-opacity="${v === 2 ? 0.25 : 0.38}"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v === 2 ? "#1b1b22" : "#14141b"}"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
-</defs>
-<rect width="800" height="1000" fill="url(#bg)"/>
-<rect width="800" height="1000" fill="url(#glow)"/>
+<rect width="800" height="1000" fill="${ground}"/>
+<rect x="0" y="${v === 3 ? 0 : 760}" width="800" height="${v === 3 ? 240 : 240}" fill="${accent}" opacity="${v === 3 ? 0.14 : 0.1}"/>
 <text x="${v === 3 ? 60 : 740}" y="${v === 3 ? 330 : 960}" text-anchor="${v === 3 ? "start" : "end"}" font-size="300" font-weight="900" fill="#fff" opacity=".035">${mark}</text>
 <g transform="${v === 2 ? "translate(-200 -200) scale(1.5)" : v === 3 ? "translate(40 30) scale(0.92)" : ""}">${SHAPES[kind](fill, ink, mark)}</g>
+<rect x="40" y="912" width="36" height="4" fill="${accent}"/>
 <text x="40" y="950" font-size="22" letter-spacing="6" fill="#fff" opacity=".5">${label}</text>
 <text x="760" y="60" text-anchor="end" font-size="16" letter-spacing="4" fill="#fff" opacity=".35">DEMO IMAGE</text>
 </svg>`;

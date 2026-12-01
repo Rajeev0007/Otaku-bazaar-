@@ -94,7 +94,7 @@ async function FranchiseTiles({ title }: { title: string }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {list.map((f) => (
           <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-28 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong sm:h-36">
-            <div className="absolute inset-0 opacity-60 transition duration-500 group-hover:opacity-100" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${f.accentColor ?? "#f0506e"}55, transparent 60%)` }} />
+            <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-[0.18] transition-transform duration-500 group-hover:scale-x-100" style={{ background: f.accentColor ?? "#f0506e" }} aria-hidden />
             <div className="relative">
               <p className="font-semibold">{f.name}</p>
               <p className="text-xs text-muted">{f._count.products} products</p>
@@ -137,14 +137,14 @@ async function PromoBanner() {
   if (!b) return null;
   return (
     <section className="container-page py-10 sm:py-14">
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-surface">
+      <div className="relative overflow-hidden rounded-[calc(var(--radius-card)+0.25rem)] bg-surface">
         <ProductImage src={b.imageUrl} alt="" fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent" />
         <div className="relative max-w-xl p-8 sm:p-14">
           <h2 className="text-3xl font-semibold text-white sm:text-4xl">{b.title}</h2>
           {b.subtitle && <p className="mt-3 text-white/75">{b.subtitle}</p>}
           {b.ctaHref && (
-            <Link prefetch={false} href={b.ctaHref} className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black hover:bg-white/90">
+            <Link prefetch={false} href={b.ctaHref} className="mt-7 inline-flex h-12 items-center gap-2 rounded-[var(--radius-btn)] bg-white px-6 text-sm font-semibold text-black hover:bg-white/90">
               {b.ctaLabel ?? "Shop now"} <Icon name="arrow-right" size={16} />
             </Link>
           )}
@@ -217,8 +217,7 @@ async function ValueProps() {
 function Newsletter({ title, subtitle }: { title: string | null; subtitle: string | null }) {
   return (
     <section className="container-page py-10 sm:py-14">
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-surface p-8 sm:p-14">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+      <div className="relative overflow-hidden rounded-[calc(var(--radius-card)+0.25rem)] border border-line bg-surface p-8 sm:p-14">
         <div className="relative grid items-center gap-8 lg:grid-cols-2">
           <div>
             <p className="eyebrow mb-3" data-jp="ニュース">Newsletter</p>

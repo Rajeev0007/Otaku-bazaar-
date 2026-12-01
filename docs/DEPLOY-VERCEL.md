@@ -105,7 +105,7 @@ Use **Duplicate** on an existing product to add similar items quickly.
 
 ## Change the look (anime themes)
 
-Admin → Store settings → **Appearance & anime themes**. Pick a default: Classic dark, Classic light, Liquid Glass (frosted glass over slowly moving colour), Black Metal (brushed steel and chrome), Shinobi Sunset (ninja orange, falling leaves), Cursed Energy (violet flames), Sakura Night (cherry blossoms), Neo Tokyo (neon rain) or Manga Ink (comic panels). Click **Preview** to see one before saving. You can also let shoppers choose their own theme from the palette button in the header, and switch the animated backgrounds on or off. All artwork is drawn in code (no character images), so it's safe to use commercially.
+Admin → Store settings → **Appearance & anime themes**. Pick a default: Classic dark, Classic light, Liquid Glass (frosted glass over slowly moving colour), Black Metal (brushed steel and chrome), Shinobi Sunset (ninja orange, falling leaves), Cursed Energy (violet flames), Sakura Night (cherry blossoms), Neo Tokyo (neon rain) or Manga Ink (comic panels). Click **Preview** to see one before saving. In the same screen, **Opening animation** sets the intro shown when someone arrives (Curtain, Panel split, Ink slash or Fade; once per visit or every page load). Header and footer links are in **Admin → Menus**, and homepage sections can be added or removed in **Admin → Homepage**. You can also let shoppers choose their own theme from the palette button in the header, and switch the animated backgrounds on or off. All artwork is drawn in code (no character images), so it's safe to use commercially.
 
 ### Your own live wallpaper
 

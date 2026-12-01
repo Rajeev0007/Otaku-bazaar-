@@ -11,6 +11,58 @@ const link = (fallback = "") => z.string().max(500).default(fallback).transform(
 // Social fields accept a handle/number or an https URL; anything else with a scheme is dropped.
 const social = () => z.string().max(200).default("").transform((v) => (/^[a-z][a-z0-9+.-]*:/i.test(v.trim()) && !/^https:\/\//i.test(v.trim()) ? "" : v.trim()));
 
+// Menu links: a same-site path ("/shop") or an https:// URL. Validated again when saved.
+const navItem = z.object({
+  label: z.string().trim().min(1).max(40),
+  href: z.string().trim().min(1).max(300).refine((v) => isSafeLink(v), "Links must start with / or https://"),
+  highlight: z.boolean().default(false), // shown in the accent colour, e.g. "Sale"
+});
+
+export const DEFAULT_HEADER_LINKS = [
+  { label: "Clothing", href: "/c/clothing", highlight: false },
+  { label: "Collectibles", href: "/c/figures-collectibles", highlight: false },
+  { label: "New", href: "/shop?new=1&sort=newest", highlight: false },
+  { label: "Gifts", href: "/c/gifts", highlight: false },
+  { label: "Blog", href: "/blog", highlight: false },
+  { label: "Sale", href: "/shop?sale=1&sort=discount", highlight: true },
+];
+
+export const DEFAULT_FOOTER_COLUMNS = [
+  { title: "Shop", auto: "categories" as const, links: [{ label: "All products", href: "/shop" }, { label: "Sale", href: "/shop?sale=1" }] },
+  { title: "Anime", auto: "anime" as const, links: [{ label: "All series", href: "/anime" }] },
+  {
+    title: "Help",
+    auto: "none" as const,
+    links: [
+      { label: "Help & support", href: "/support" },
+      { label: "Contact us", href: "/pages/contact" },
+      { label: "Track your order", href: "/track" },
+      { label: "Shipping", href: "/pages/shipping-policy" },
+      { label: "Returns & refunds", href: "/pages/returns-policy" },
+      { label: "Cancellations", href: "/pages/cancellation-policy" },
+      { label: "Payments", href: "/pages/payment-policy" },
+      { label: "Grievance redressal", href: "/pages/grievance-redressal" },
+      { label: "My account", href: "/account" },
+    ],
+  },
+  {
+    title: "Company",
+    auto: "none" as const,
+    links: [
+      { label: "About us", href: "/pages/about" },
+      { label: "Blog", href: "/blog" },
+      { label: "Privacy policy", href: "/pages/privacy-policy" },
+      { label: "Terms & conditions", href: "/pages/terms" },
+      { label: "Cookie policy", href: "/pages/cookie-policy" },
+      { label: "Disclaimer", href: "/pages/disclaimer" },
+      { label: "IP policy", href: "/pages/intellectual-property" },
+    ],
+  },
+];
+
+export const INTRO_STYLES = ["curtain", "shutter", "ink", "fade"] as const;
+export type IntroStyle = (typeof INTRO_STYLES)[number];
+
 // Store-wide settings live in the Setting table under the "store" key and are editable in admin.
 // Defaults keep the store usable before anything is configured.
 
@@ -145,6 +197,36 @@ export const storeSettingsSchema = z.object({
     .object({
       // Every staff account must use an authenticator app before it can open the admin.
       requireStaffTwoStep: z.boolean().default(false),
+    })
+    .prefault({}),
+  // Header menu and footer columns, editable in Admin → Menus.
+  navigation: z
+    .object({
+      shopMenu: z.boolean().default(true), // "Shop" dropdown built from your categories
+      animeMenu: z.boolean().default(true), // "Anime" dropdown built from your anime series
+      header: z.array(navItem).max(12).default(DEFAULT_HEADER_LINKS),
+      footer: z
+        .array(
+          z.object({
+            title: z.string().trim().min(1).max(40),
+            auto: z.enum(["none", "categories", "anime"]).default("none"), // list your categories/series automatically
+            links: z.array(navItem.omit({ highlight: true })).max(15).default([]),
+          }),
+        )
+        .max(5)
+        .default(DEFAULT_FOOTER_COLUMNS),
+    })
+    .prefault({}),
+  // Opening animation shown when someone arrives on the store.
+  intro: z
+    .object({
+      enabled: z.boolean().default(true),
+      style: z.enum(INTRO_STYLES).default("curtain"),
+      text: z.string().trim().max(60).default(""), // empty = store name
+      subtext: z.string().trim().max(80).default(""),
+      showLogo: z.boolean().default(true),
+      speed: z.enum(["quick", "normal", "slow"]).default("normal"),
+      frequency: z.enum(["session", "always"]).default("session"), // once per visit, or on every full page load
     })
     .prefault({}),
   maintenanceMode: z.boolean().default(false),

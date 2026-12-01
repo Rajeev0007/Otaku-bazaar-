@@ -1,7 +1,11 @@
 // Tiny per-instance cache for data that's identical for every visitor and fine to be a minute old
 // (menus, homepage rails). Keeps Date objects intact, unlike JSON-based caches. Never use it for
 // anything personal, prices at checkout, or stock checks.
-const store = new Map<string, { at: number; value: Promise<unknown> }>();
+// Kept on globalThis: Next.js can load this module more than once per server (server actions and pages are
+// bundled separately). With a module-level Map, an admin save cleared only its own copy, and the store kept
+// showing the old menu/settings for up to a minute.
+const g = globalThis as unknown as { __obMemo?: Map<string, { at: number; value: Promise<unknown> }> };
+const store = (g.__obMemo ??= new Map());
 
 export function memo<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   if (process.env.NODE_ENV === "test") return fn(); // tests change the database directly

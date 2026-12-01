@@ -6,6 +6,8 @@ import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { slugify } from "@/lib/utils";
 import { guarded, type AdminResult } from "@/server/admin/guard";
+import { clearMemo } from "@/server/memo";
+import { RAIL_SOURCES, SECTION_TYPES } from "@/lib/homepage-sections";
 
 // ── Homepage & banners ──
 
@@ -27,6 +29,7 @@ export async function updateSectionAction(id: string, patch: { isActive?: boolea
       await db.homepageSection.update({ where: { id }, data: { isActive: p.isActive, title: p.title, subtitle: p.subtitle } });
     }
     await audit({ actorId, action: "homepage.section", entityType: "HomepageSection", entityId: id, data: p });
+    clearMemo("home:");
     revalidatePath("/");
     revalidatePath("/admin/homepage");
     return { ok: true, message: "Homepage updated." };
@@ -64,6 +67,7 @@ export async function saveBannerAction(raw: unknown): Promise<AdminResult> {
     };
     const row = b.id ? await db.banner.update({ where: { id: b.id }, data }) : await db.banner.create({ data });
     await audit({ actorId, action: b.id ? "banner.update" : "banner.create", entityType: "Banner", entityId: row.id, data: { title: row.title } });
+    clearMemo("home:");
     revalidatePath("/");
     revalidatePath("/admin/homepage");
     return { ok: true, message: "Banner saved." };
@@ -74,6 +78,7 @@ export async function deleteBannerAction(id: string): Promise<AdminResult> {
   return guarded("content.write", async (actorId) => {
     await db.banner.delete({ where: { id: z.string().max(40).parse(id) } });
     await audit({ actorId, action: "banner.delete", entityType: "Banner", entityId: id });
+    clearMemo("home:");
     revalidatePath("/");
     revalidatePath("/admin/homepage");
     return { ok: true, message: "Banner deleted." };
@@ -165,5 +170,84 @@ export async function deletePostAction(id: string): Promise<AdminResult<{ redire
     await audit({ actorId, action: "blog.delete", entityType: "BlogPost", entityId: id, data: { name: post.title } });
     revalidatePath("/blog");
     return { ok: true, message: "Post deleted.", data: { redirect: "/admin/blog" } };
+  });
+}
+
+// ── Menus (header + footer) ──
+
+export async function saveNavigationAction(raw: unknown): Promise<AdminResult> {
+  return guarded("content.write", async (actorId) => {
+    const { storeSettingsSchema, updateStoreSettings } = await import("@/server/settings");
+    const parsed = storeSettingsSchema.shape.navigation.safeParse(raw);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const where = issue?.path.filter((p) => typeof p === "number").map((n) => Number(n) + 1).join(" → ");
+      return { ok: false, error: `${issue?.message ?? "Check the links."}${where ? ` (row ${where})` : ""}. Labels can't be empty; links start with / or https://.` };
+    }
+    await updateStoreSettings({ navigation: parsed.data });
+    await audit({ actorId, action: "navigation.update", entityType: "Setting", entityId: "store", data: parsed.data });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Menus saved." };
+  });
+}
+
+// ── Homepage sections: add, configure, delete ──
+
+const sectionLink = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => !v || (v.startsWith("/") && !v.startsWith("//")) || v.startsWith("https://"), "Link must start with / or https://")
+  .optional();
+
+export async function addSectionAction(raw: Record<string, unknown>): Promise<AdminResult> {
+  return guarded("content.write", async (actorId) => {
+    const p = z
+      .object({
+        type: z.enum(SECTION_TYPES),
+        title: z.string().trim().max(120).optional(),
+        subtitle: z.string().trim().max(240).optional(),
+        source: z.enum(RAIL_SOURCES).optional(),
+        href: sectionLink,
+      })
+      .parse(raw);
+    if (p.type === "PRODUCT_RAIL" && !p.title) return { ok: false, error: "Give the product rail a title, e.g. “New this week”." };
+    const last = await db.homepageSection.findFirst({ orderBy: { position: "desc" }, select: { position: true } });
+    const config = p.type === "PRODUCT_RAIL" ? { source: p.source ?? "trending", ...(p.href ? { href: p.href } : {}) } : {};
+    const s = await db.homepageSection.create({ data: { type: p.type, title: p.title || null, subtitle: p.subtitle || null, config, position: (last?.position ?? -1) + 1 } });
+    await audit({ actorId, action: "homepage.section_add", entityType: "HomepageSection", entityId: s.id, data: p });
+    clearMemo("home:");
+    revalidatePath("/");
+    revalidatePath("/admin/homepage");
+    return { ok: true, message: "Section added at the bottom. Use the arrows to move it." };
+  });
+}
+
+/** Product rails: which products and where "View all" goes. */
+export async function updateRailAction(id: string, raw: Record<string, unknown>): Promise<AdminResult> {
+  return guarded("content.write", async (actorId) => {
+    const p = z.object({ title: z.string().trim().min(1).max(120), subtitle: z.string().trim().max(240).optional(), source: z.enum(RAIL_SOURCES), href: sectionLink }).parse(raw);
+    const s = await db.homepageSection.findUnique({ where: { id } });
+    if (!s || s.type !== "PRODUCT_RAIL") return { ok: false, error: "Section not found." };
+    const config = { ...((s.config ?? {}) as object), source: p.source, href: p.href || undefined };
+    await db.homepageSection.update({ where: { id }, data: { title: p.title, subtitle: p.subtitle || null, config } });
+    await audit({ actorId, action: "homepage.section", entityType: "HomepageSection", entityId: id, data: p });
+    clearMemo("home:");
+    revalidatePath("/");
+    revalidatePath("/admin/homepage");
+    return { ok: true, message: "Rail updated." };
+  });
+}
+
+export async function deleteSectionAction(id: string): Promise<AdminResult> {
+  return guarded("content.write", async (actorId) => {
+    const s = await db.homepageSection.findUnique({ where: { id } });
+    if (!s) return { ok: false, error: "Section not found." };
+    await db.homepageSection.delete({ where: { id } });
+    await audit({ actorId, action: "homepage.section_delete", entityType: "HomepageSection", entityId: id, data: { type: s.type, title: s.title } });
+    clearMemo("home:");
+    revalidatePath("/");
+    revalidatePath("/admin/homepage");
+    return { ok: true, message: "Section removed." };
   });
 }

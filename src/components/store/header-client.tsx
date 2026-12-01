@@ -18,7 +18,9 @@ type Cat = { slug: string; name: string; imageUrl: string | null; children: { sl
 type Franchise = { slug: string; name: string; isTrending: boolean; imageUrl: string | null };
 type Featured = { slug: string; name: string; image: string | null; price: number; currency: string };
 
-export function HeaderClient({ storeName, logoUrl, categories, franchises, featured, themePicker, wallpapers }: { themePicker: boolean; wallpapers: boolean; storeName: string; logoUrl: string; categories: Cat[]; franchises: Franchise[]; featured: Featured[] }) {
+type NavLink = { label: string; href: string; highlight: boolean };
+
+export function HeaderClient({ storeName, logoUrl, categories, franchises, featured, themePicker, wallpapers, links, shopMenu, animeMenu }: { themePicker: boolean; wallpapers: boolean; storeName: string; logoUrl: string; categories: Cat[]; franchises: Franchise[]; featured: Featured[]; links: NavLink[]; shopMenu: boolean; animeMenu: boolean }) {
   const [menu, setMenu] = useState<null | "shop" | "anime">(null);
   const [drawer, setDrawer] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -56,7 +58,9 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
     closeTimer.current = setTimeout(() => setMenu(null), 140);
   };
 
-  const navLink = "relative flex h-full items-center px-3 text-sm font-medium text-muted transition hover:text-fg";
+  const navBase = "relative flex h-full items-center px-3 text-sm font-medium transition";
+  // One colour class per link: with both text-muted and text-accent, the stylesheet order decided and "Sale" lost its colour.
+  const navLink = `${navBase} text-muted hover:text-fg`;
 
   return (
     <>
@@ -72,18 +76,15 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
           </Link>
 
           <nav className="ml-6 hidden h-full items-stretch lg:flex" aria-label="Main">
-            <button className={cn(navLink, menu === "shop" && "text-fg")} onMouseEnter={() => openMenu("shop")} onMouseLeave={scheduleClose} onClick={() => setMenu(menu === "shop" ? null : "shop")} aria-expanded={menu === "shop"} aria-haspopup="true">
+            {shopMenu && <button className={cn(navLink, menu === "shop" && "text-fg")} onMouseEnter={() => openMenu("shop")} onMouseLeave={scheduleClose} onClick={() => setMenu(menu === "shop" ? null : "shop")} aria-expanded={menu === "shop"} aria-haspopup="true">
               Shop <Icon name="chevron-down" size={14} className="ml-1" />
-            </button>
-            <button className={cn(navLink, menu === "anime" && "text-fg")} onMouseEnter={() => openMenu("anime")} onMouseLeave={scheduleClose} onClick={() => setMenu(menu === "anime" ? null : "anime")} aria-expanded={menu === "anime"} aria-haspopup="true">
+            </button>}
+            {animeMenu && <button className={cn(navLink, menu === "anime" && "text-fg")} onMouseEnter={() => openMenu("anime")} onMouseLeave={scheduleClose} onClick={() => setMenu(menu === "anime" ? null : "anime")} aria-expanded={menu === "anime"} aria-haspopup="true">
               Anime <Icon name="chevron-down" size={14} className="ml-1" />
-            </button>
-            <Link prefetch={false} href="/c/clothing" className={navLink}>Clothing</Link>
-            <Link prefetch={false} href="/c/figures-collectibles" className={navLink}>Collectibles</Link>
-            <Link prefetch={false} href="/shop?new=1&sort=newest" className={navLink}>New</Link>
-            <Link prefetch={false} href="/c/gifts" className={navLink}>Gifts</Link>
-            <Link prefetch={false} href="/blog" className={navLink}>Blog</Link>
-            <Link prefetch={false} href="/shop?sale=1&sort=discount" className={cn(navLink, "text-accent hover:text-accent")}>Sale</Link>
+            </button>}
+            {links.map((l) => (
+              <NavAnchor key={`${l.label}${l.href}`} href={l.href} className={l.highlight ? `${navBase} text-accent hover:opacity-80` : navLink}>{l.label}</NavAnchor>
+            ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
@@ -193,6 +194,14 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             </button>
           </div>
           <div className="flex-1 overflow-y-auto px-2 py-3">
+            {links.length > 0 && (
+            <MobileGroup title="Menu">
+              {links.map((l) => (
+                <NavAnchor key={`${l.label}${l.href}`} href={l.href} className={cn("block rounded-xl px-3 py-3 text-[0.95rem] hover:bg-surface-2", l.highlight && "text-accent")}>{l.label}</NavAnchor>
+              ))}
+            </MobileGroup>
+            )}
+            {shopMenu && (
             <MobileGroup title="Shop by category">
               {categories.map((c) => (
                 <details key={c.slug} className="group">
@@ -210,6 +219,8 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
                 </details>
               ))}
             </MobileGroup>
+            )}
+            {animeMenu && (
             <MobileGroup title="Shop by anime">
               <div className="flex flex-wrap gap-2 px-3 py-2">
                 {franchises.map((f) => (
@@ -217,11 +228,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
                 ))}
               </div>
             </MobileGroup>
-            <MobileGroup title="Discover">
-              {[["/shop?new=1&sort=newest", "New arrivals"], ["/shop?sort=trending", "Trending"], ["/shop?sort=bestselling", "Best sellers"], ["/shop?limited=1", "Limited editions"], ["/shop?sale=1&sort=discount", "Sale"]].map(([href, label]) => (
-                <Link prefetch={false} key={href} href={href!} className="block rounded-xl px-3 py-3 text-[0.95rem] hover:bg-surface-2">{label}</Link>
-              ))}
-            </MobileGroup>
+            )}
           </div>
           <div className="flex items-center justify-between border-t border-line p-4">
             <Link prefetch={false} href={user ? "/account" : "/login"} className="flex items-center gap-2 text-sm font-medium">
@@ -244,4 +251,12 @@ function MobileGroup({ title, children }: { title: string; children: React.React
       {children}
     </div>
   );
+}
+
+/** Same-site links use client navigation; https:// links open in a new tab. */
+function NavAnchor({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  if (/^https:\/\//.test(href)) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
+  }
+  return <Link prefetch={false} href={href} className={className}>{children}</Link>;
 }
