@@ -11,7 +11,7 @@ import { THEMES, type ThemeId } from "@/lib/themes";
 import { Swatch } from "@/components/store/theme-runtime";
 import { cn } from "@/lib/utils";
 import { BackgroundEditor, type BackgroundState } from "@/components/admin/background-editor";
-import { COUNTRIES } from "@/lib/checkout";
+import { COUNTRIES } from "@/lib/regions";
 
 const SOCIALS = [
   ["instagram", "Instagram", "@theotakubazaar"],

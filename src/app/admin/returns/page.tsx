@@ -47,7 +47,7 @@ export default async function ReturnsAdmin({ searchParams }: { searchParams: Pro
       <PageHeader title="Returns & exchanges" description="Review requests, receive items back (optionally restock), then refund or send the exchange. Customers are emailed at every step." />
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map(([l, ss]) => (
-          <Link key={l} href={`/admin/returns?tab=${encodeURIComponent(l)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === l ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+          <Link prefetch={false} key={l} href={`/admin/returns?tab=${encodeURIComponent(l)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === l ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
             {l} <span className="opacity-60">{n(ss)}</span>
           </Link>
         ))}
@@ -65,7 +65,7 @@ export default async function ReturnsAdmin({ searchParams }: { searchParams: Pro
                     <span className="ml-2 rounded-full bg-surface-3 px-2 py-0.5 text-xs font-medium">{r.status.toLowerCase().replace("_", " ")}</span>
                   </p>
                   <p className="text-xs text-muted">
-                    Order <Link href={`/admin/orders/${r.order.id}`} className="font-mono hover:underline">{r.order.number}</Link> · {r.order.email} · {r.order.paymentMethod === "cod" ? "COD" : "prepaid"} · {r.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
+                    Order <Link prefetch={false} href={`/admin/orders/${r.order.id}`} className="font-mono hover:underline">{r.order.number}</Link> · {r.order.email} · {r.order.paymentMethod === "cod" ? "COD" : "prepaid"} · {r.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
                   </p>
                 </div>
                 <p className="text-sm">Suggested refund <b>{formatMoney(suggestions.get(r.id) ?? 0, r.order.currency)}</b></p>

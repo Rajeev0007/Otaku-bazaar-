@@ -10,6 +10,8 @@
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  // Nested includes load in one SQL query (JOIN) instead of one query per relation: far fewer round trips to Neon.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

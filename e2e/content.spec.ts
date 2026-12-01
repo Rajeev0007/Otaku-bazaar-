@@ -1,12 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
 
-const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "OtakuDemo123";
-async function login(page: import("@playwright/test").Page, email: string, next: string) {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
 
 test("store manager publishes a blog post that shows on /blog, the post page and RSS", async ({ page, request }) => {
   const title = `Naruto drop ${Date.now()}`;

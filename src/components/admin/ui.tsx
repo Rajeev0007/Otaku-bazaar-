@@ -7,7 +7,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {back && (
-          <Link href={back.href} className="mb-2 inline-block text-xs text-muted hover:text-fg">
+          <Link prefetch={false} href={back.href} className="mb-2 inline-block text-xs text-muted hover:text-fg">
             ← {back.label}
           </Link>
         )}

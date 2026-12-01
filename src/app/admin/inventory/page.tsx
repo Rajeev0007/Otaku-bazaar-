@@ -51,7 +51,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Inventory" description="Every change is recorded in the stock ledger with who, when and why." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {tabs.map(([label, f]) => (
-          <Link key={label} href={`/admin/inventory${f ? `?filter=${f}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${filter === f ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+          <Link prefetch={false} key={label} href={`/admin/inventory${f ? `?filter=${f}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${filter === f ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
             {label}
           </Link>
         ))}
@@ -66,7 +66,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           return (
             <tr key={i.id}>
               <td className="px-4 py-3">
-                <Link href={`/admin/products/${i.variant.product.id}`} className="font-medium hover:underline">{i.variant.product.name}</Link>
+                <Link prefetch={false} href={`/admin/products/${i.variant.product.id}`} className="font-medium hover:underline">{i.variant.product.name}</Link>
                 <span className="block text-xs text-muted">{i.variant.title}</span>
               </td>
               <td className="px-4 py-3 font-mono text-xs">{i.variant.sku}</td>
@@ -78,7 +78,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 {last ? (
                   <>
                     <span className={last.delta > 0 ? "text-success" : "text-danger"}>{last.delta > 0 ? `+${last.delta}` : last.delta}</span> {last.reason.toLowerCase()} · {last.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
-                    <Link href={`/admin/inventory/${i.variant.id}`} className="ml-2 underline-offset-2 hover:underline">History</Link>
+                    <Link prefetch={false} href={`/admin/inventory/${i.variant.id}`} className="ml-2 underline-offset-2 hover:underline">History</Link>
                   </>
                 ) : (
                   "—"

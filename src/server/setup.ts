@@ -21,10 +21,16 @@ export async function hasOwner(): Promise<boolean> {
 
 export type SetupState = { database: "missing" | "unreachable" | "no_tables" | "ok"; roles: boolean; owner: boolean };
 
+let setupDone = false;
+
 export async function getSetupState(): Promise<SetupState> {
+  // Once the store is set up it stays set up: skip the database check on every page view.
+  if (setupDone) return { database: "ok", roles: true, owner: true };
   try {
     const roles = await db.role.count();
-    return { database: "ok", roles: roles > 0, owner: roles > 0 && (await hasOwner()) };
+    const state: SetupState = { database: "ok", roles: roles > 0, owner: roles > 0 && (await hasOwner()) };
+    if (state.owner) setupDone = true;
+    return state;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     if (/does not exist/i.test(msg)) return { database: "no_tables", roles: false, owner: false };

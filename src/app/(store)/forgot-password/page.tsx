@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
       title="Forgot your password?"
       subtitle="Enter your email and we'll send you a secure link to choose a new one."
       footer={
-        <Link href="/login" className="font-semibold text-fg hover:underline">
+        <Link prefetch={false} href="/login" className="font-semibold text-fg hover:underline">
           Back to sign in
         </Link>
       }

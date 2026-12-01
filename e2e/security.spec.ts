@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { login, PASSWORD } from "./helpers";
 import { createHmac } from "node:crypto";
 
-const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "OtakuDemo123";
 
 // RFC 6238 code from a base32 secret, so the test can act as the authenticator app.
 function totp(b32: string, offset = 0) {

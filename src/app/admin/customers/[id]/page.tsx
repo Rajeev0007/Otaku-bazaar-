@@ -78,7 +78,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
             {wishlist.length ? (
               <ul className="flex flex-wrap gap-2 text-sm">
                 {wishlist.map((w) => (
-                  <li key={w.id}><Link href={`/p/${w.product.slug}`} className="rounded-full border border-line px-3 py-1 hover:border-fg">{w.product.name}</Link></li>
+                  <li key={w.id}><Link prefetch={false} href={`/p/${w.product.slug}`} className="rounded-full border border-line px-3 py-1 hover:border-fg">{w.product.name}</Link></li>
                 ))}
               </ul>
             ) : (

@@ -18,7 +18,7 @@ export default async function EditPost({ params }: { params: Promise<{ id: strin
   const status = !post?.publishedAt ? "draft" : post.publishedAt > new Date() ? "scheduled" : "published";
   return (
     <>
-      <PageHeader title={post ? "Edit post" : "New post"} back={{ href: "/admin/blog", label: "Blog" }} actions={post?.publishedAt && post.publishedAt <= new Date() ? <Link href={`/blog/${post.slug}`} target="_blank" className="text-sm text-muted hover:text-fg">View ↗</Link> : undefined} />
+      <PageHeader title={post ? "Edit post" : "New post"} back={{ href: "/admin/blog", label: "Blog" }} actions={post?.publishedAt && post.publishedAt <= new Date() ? <Link prefetch={false} href={`/blog/${post.slug}`} target="_blank" className="text-sm text-muted hover:text-fg">View ↗</Link> : undefined} />
       <SimpleForm action={savePostAction} extra={{ id: post?.id ?? "" }} submitLabel="Save post" className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-4">
           <Card>

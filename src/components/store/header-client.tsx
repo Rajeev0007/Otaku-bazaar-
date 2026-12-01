@@ -62,7 +62,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <Icon name="menu" size={22} />
           </button>
 
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${storeName} home`}>
+          <Link prefetch={false} href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${storeName} home`}>
             <Image src={logoUrl} unoptimized={/^https:/.test(logoUrl)} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" priority />
             <span className="hidden text-[0.95rem] font-semibold tracking-tight sm:block">{storeName}</span>
           </Link>
@@ -74,21 +74,21 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <button className={cn(navLink, menu === "anime" && "text-fg")} onMouseEnter={() => openMenu("anime")} onMouseLeave={scheduleClose} onClick={() => setMenu(menu === "anime" ? null : "anime")} aria-expanded={menu === "anime"} aria-haspopup="true">
               Anime <Icon name="chevron-down" size={14} className="ml-1" />
             </button>
-            <Link href="/c/clothing" className={navLink}>Clothing</Link>
-            <Link href="/c/figures-collectibles" className={navLink}>Collectibles</Link>
-            <Link href="/shop?new=1&sort=newest" className={navLink}>New</Link>
-            <Link href="/c/gifts" className={navLink}>Gifts</Link>
-            <Link href="/blog" className={navLink}>Blog</Link>
-            <Link href="/shop?sale=1&sort=discount" className={cn(navLink, "text-accent hover:text-accent")}>Sale</Link>
+            <Link prefetch={false} href="/c/clothing" className={navLink}>Clothing</Link>
+            <Link prefetch={false} href="/c/figures-collectibles" className={navLink}>Collectibles</Link>
+            <Link prefetch={false} href="/shop?new=1&sort=newest" className={navLink}>New</Link>
+            <Link prefetch={false} href="/c/gifts" className={navLink}>Gifts</Link>
+            <Link prefetch={false} href="/blog" className={navLink}>Blog</Link>
+            <Link prefetch={false} href="/shop?sale=1&sort=discount" className={cn(navLink, "text-accent hover:text-accent")}>Sale</Link>
           </nav>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
             <SearchBox />
             {themePicker && <ThemePicker className="hidden sm:block" wallpapers={wallpapers} />}
-            <Link href={user ? "/account" : "/login"} className="hidden h-10 w-10 place-items-center rounded-full hover:bg-surface-2 md:grid" aria-label={user ? "My account" : "Sign in"}>
+            <Link prefetch={false} href={user ? "/account" : "/login"} className="hidden h-10 w-10 place-items-center rounded-full hover:bg-surface-2 md:grid" aria-label={user ? "My account" : "Sign in"}>
               <Icon name="user" size={21} />
             </Link>
-            <Link href="/wishlist" className="relative hidden h-10 w-10 place-items-center rounded-full hover:bg-surface-2 md:grid" aria-label={`Wishlist${wishlistIds.length ? `, ${wishlistIds.length} items` : ""}`}>
+            <Link prefetch={false} href="/wishlist" className="relative hidden h-10 w-10 place-items-center rounded-full hover:bg-surface-2 md:grid" aria-label={`Wishlist${wishlistIds.length ? `, ${wishlistIds.length} items` : ""}`}>
               <Icon name="heart" size={21} />
               {wishlistIds.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />}
             </Link>
@@ -114,12 +114,12 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
               <div className="col-span-8 grid grid-cols-4 gap-x-6 gap-y-7">
                 {categories.map((c) => (
                   <div key={c.slug}>
-                    <Link href={`/c/${c.slug}`} className="text-sm font-semibold hover:text-accent">{c.name}</Link>
+                    <Link prefetch={false} href={`/c/${c.slug}`} className="text-sm font-semibold hover:text-accent">{c.name}</Link>
                     {c.children.length > 0 && (
                       <ul className="mt-2.5 space-y-2">
                         {c.children.map((ch) => (
                           <li key={ch.slug}>
-                            <Link href={`/c/${ch.slug}`} className="text-sm text-muted transition hover:text-fg">{ch.name}</Link>
+                            <Link prefetch={false} href={`/c/${ch.slug}`} className="text-sm text-muted transition hover:text-fg">{ch.name}</Link>
                           </li>
                         ))}
                       </ul>
@@ -129,11 +129,11 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
                 <div>
                   <p className="text-sm font-semibold">Discover</p>
                   <ul className="mt-2.5 space-y-2 text-sm text-muted">
-                    <li><Link href="/shop" className="hover:text-fg">All products</Link></li>
-                    <li><Link href="/shop?sort=trending" className="hover:text-fg">Trending</Link></li>
-                    <li><Link href="/shop?sort=bestselling" className="hover:text-fg">Best sellers</Link></li>
-                    <li><Link href="/shop?limited=1" className="hover:text-fg">Limited editions</Link></li>
-                    <li><Link href="/shop?sale=1&sort=discount" className="text-accent hover:underline">Deals</Link></li>
+                    <li><Link prefetch={false} href="/shop" className="hover:text-fg">All products</Link></li>
+                    <li><Link prefetch={false} href="/shop?sort=trending" className="hover:text-fg">Trending</Link></li>
+                    <li><Link prefetch={false} href="/shop?sort=bestselling" className="hover:text-fg">Best sellers</Link></li>
+                    <li><Link prefetch={false} href="/shop?limited=1" className="hover:text-fg">Limited editions</Link></li>
+                    <li><Link prefetch={false} href="/shop?sale=1&sort=discount" className="text-accent hover:underline">Deals</Link></li>
                   </ul>
                 </div>
               </div>
@@ -141,7 +141,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
                 <p className="eyebrow mb-3">Trending now</p>
                 <div className="space-y-2">
                   {featured.map((f) => (
-                    <Link key={f.slug} href={`/p/${f.slug}`} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-surface-2">
+                    <Link prefetch={false} key={f.slug} href={`/p/${f.slug}`} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-surface-2">
                       <div className="relative h-16 w-13 shrink-0 overflow-hidden rounded-xl bg-surface-2">
                         {f.image && <ProductImage src={f.image} alt="" fill sizes="52px" className="object-cover" />}
                       </div>
@@ -159,11 +159,11 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <div className="container-page py-8">
               <div className="mb-4 flex items-center justify-between">
                 <p className="eyebrow">Shop by anime</p>
-                <Link href="/anime" className="text-sm text-muted hover:text-fg">All series →</Link>
+                <Link prefetch={false} href="/anime" className="text-sm text-muted hover:text-fg">All series →</Link>
               </div>
               <div className="grid grid-cols-6 gap-3">
                 {franchises.map((f) => (
-                  <Link key={f.slug} href={`/anime/${f.slug}`} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface-2">
+                  <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface-2">
                     {f.imageUrl && <ProductImage src={f.imageUrl} alt="" fill sizes="200px" className="object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                     <div className="absolute inset-x-3 bottom-3">
@@ -193,13 +193,13 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
               {categories.map((c) => (
                 <details key={c.slug} className="group">
                   <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-3 py-3 text-[0.95rem] hover:bg-surface-2">
-                    <Link href={`/c/${c.slug}`}>{c.name}</Link>
+                    <Link prefetch={false} href={`/c/${c.slug}`}>{c.name}</Link>
                     {c.children.length > 0 && <Icon name="chevron-down" size={16} className="text-muted transition group-open:rotate-180" />}
                   </summary>
                   {c.children.length > 0 && (
                     <div className="mb-2 ml-3 border-l border-line pl-3">
                       {c.children.map((ch) => (
-                        <Link key={ch.slug} href={`/c/${ch.slug}`} className="block rounded-lg px-3 py-2 text-sm text-muted hover:text-fg">{ch.name}</Link>
+                        <Link prefetch={false} key={ch.slug} href={`/c/${ch.slug}`} className="block rounded-lg px-3 py-2 text-sm text-muted hover:text-fg">{ch.name}</Link>
                       ))}
                     </div>
                   )}
@@ -209,18 +209,18 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <MobileGroup title="Shop by anime">
               <div className="flex flex-wrap gap-2 px-3 py-2">
                 {franchises.map((f) => (
-                  <Link key={f.slug} href={`/anime/${f.slug}`} className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:border-fg hover:text-fg">{f.name}</Link>
+                  <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:border-fg hover:text-fg">{f.name}</Link>
                 ))}
               </div>
             </MobileGroup>
             <MobileGroup title="Discover">
               {[["/shop?new=1&sort=newest", "New arrivals"], ["/shop?sort=trending", "Trending"], ["/shop?sort=bestselling", "Best sellers"], ["/shop?limited=1", "Limited editions"], ["/shop?sale=1&sort=discount", "Sale"]].map(([href, label]) => (
-                <Link key={href} href={href!} className="block rounded-xl px-3 py-3 text-[0.95rem] hover:bg-surface-2">{label}</Link>
+                <Link prefetch={false} key={href} href={href!} className="block rounded-xl px-3 py-3 text-[0.95rem] hover:bg-surface-2">{label}</Link>
               ))}
             </MobileGroup>
           </div>
           <div className="flex items-center justify-between border-t border-line p-4">
-            <Link href={user ? "/account" : "/login"} className="flex items-center gap-2 text-sm font-medium">
+            <Link prefetch={false} href={user ? "/account" : "/login"} className="flex items-center gap-2 text-sm font-medium">
               <Icon name="user" size={18} /> {user ? (user.name ?? "My account") : "Sign in / Register"}
             </Link>
             {themePicker && <ThemePicker wallpapers={wallpapers} />}

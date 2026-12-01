@@ -11,7 +11,7 @@ export default async function ForbiddenPage() {
         <p className="mt-2 text-sm text-muted">
           {user?.isStaff ? "Ask a Super Admin to grant your role the required permission." : "This area is for store staff only."}
         </p>
-        <Link href={user?.isStaff ? "/admin" : "/"} className="mt-6 inline-flex h-10 items-center rounded-full bg-fg px-4 text-sm font-semibold text-bg">
+        <Link prefetch={false} href={user?.isStaff ? "/admin" : "/"} className="mt-6 inline-flex h-10 items-center rounded-full bg-fg px-4 text-sm font-semibold text-bg">
           {user?.isStaff ? "Back to dashboard" : "Back to store"}
         </Link>
       </div>

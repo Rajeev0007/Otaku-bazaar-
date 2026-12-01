@@ -27,7 +27,7 @@ export default async function MyOrders() {
         <ul className="space-y-3">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link href={`/order/${o.number}`} className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong">
+              <Link prefetch={false} href={`/order/${o.number}`} className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong">
                 <div className="flex -space-x-3">
                   {o.items.map((i) => (
                     <div key={i.id} className="relative h-14 w-11 overflow-hidden rounded-lg border-2 border-surface bg-surface-2">{i.imageUrl && <ProductImage src={i.imageUrl} alt="" fill sizes="44px" className="object-cover" />}</div>

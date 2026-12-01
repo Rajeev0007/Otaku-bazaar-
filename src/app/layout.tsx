@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
-import { THEME_SCRIPT } from "@/components/store/theme-toggle";
+import { THEME_SCRIPT } from "@/lib/themes";
 import { appUrl } from "@/lib/utils";
 import { headers } from "next/headers";
 

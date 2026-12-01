@@ -34,14 +34,14 @@ export function CartLine({ line, currency, compact, onChanged }: { line: CartLin
 
   return (
     <li className={cn("flex gap-3 py-4 transition sm:gap-4", pending && "opacity-60")}>
-      <Link href={`/p/${line.slug}`} className={cn("relative shrink-0 overflow-hidden rounded-2xl bg-surface-2", compact ? "h-24 w-20" : "h-32 w-26 sm:h-36 sm:w-28")}>
+      <Link prefetch={false} href={`/p/${line.slug}`} className={cn("relative shrink-0 overflow-hidden rounded-2xl bg-surface-2", compact ? "h-24 w-20" : "h-32 w-26 sm:h-36 sm:w-28")}>
         {line.image && <ProductImage src={line.image.url} alt={line.image.alt} fill sizes="112px" className={cn("object-cover", blocked && "grayscale")} />}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {line.franchise && <p className="eyebrow mb-0.5 truncate">{line.franchise}</p>}
-            <Link href={`/p/${line.slug}`} className="line-clamp-2 text-sm font-medium hover:underline">
+            <Link prefetch={false} href={`/p/${line.slug}`} className="line-clamp-2 text-sm font-medium hover:underline">
               {line.name}
             </Link>
             {line.variantTitle !== "Default" && <p className="mt-0.5 text-xs text-muted">{line.variantTitle}</p>}

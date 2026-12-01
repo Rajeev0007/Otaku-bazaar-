@@ -62,7 +62,7 @@ export function ConsentAndAnalytics({ ga4Id, metaPixelId, nonce }: { ga4Id: stri
         <div role="dialog" aria-label="Cookie preferences" className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-xl md:bottom-6">
           <p className="text-sm text-muted">
             We use essential storage to run the store (cart, sign-in). With your permission we&apos;d also use analytics and advertising cookies to understand what you like.{" "}
-            <Link href="/pages/cookie-policy" className="underline underline-offset-2 hover:text-fg">Cookie policy</Link>
+            <Link prefetch={false} href="/pages/cookie-policy" className="underline underline-offset-2 hover:text-fg">Cookie policy</Link>
           </p>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => choose("essential")} className="h-10 rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-2">

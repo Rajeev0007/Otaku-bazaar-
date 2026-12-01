@@ -50,7 +50,7 @@ export function HelpWidget({ whatsapp }: { whatsapp: string }) {
                     {l.label}
                   </a>
                 ) : (
-                  <Link href={l.href} className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-fg">
+                  <Link prefetch={false} href={l.href} className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-fg">
                     {l.label}
                   </Link>
                 )}

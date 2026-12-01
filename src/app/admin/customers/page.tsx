@@ -36,7 +36,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Customers" description={`${total} customer${total === 1 ? "" : "s"} · ${newThisMonth} new in the last 30 days`} actions={<a href="/api/admin/export/customers" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Export CSV</a>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {tabs.map(([label, s]) => (
-          <Link key={label} href={`/admin/customers${s ? `?status=${s}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${status === s ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+          <Link prefetch={false} key={label} href={`/admin/customers${s ? `?status=${s}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${status === s ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
             {label}
           </Link>
         ))}
@@ -48,7 +48,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         {users.map((u) => (
           <tr key={u.id} className="hover:bg-surface-2/50">
             <td className="px-4 py-3">
-              <Link href={`/admin/customers/${u.id}`} className="font-medium hover:underline">{u.name ?? "—"}</Link>
+              <Link prefetch={false} href={`/admin/customers/${u.id}`} className="font-medium hover:underline">{u.name ?? "—"}</Link>
               <span className="block text-xs text-muted">
                 {u.email}
                 {!u.emailVerifiedAt && <span className="ml-1.5 text-warning">unverified</span>}

@@ -57,9 +57,6 @@ export function isSafeLink(v: string): boolean {
   }
 }
 
-export function pluralize(n: number, one: string, many = `${one}s`) {
-  return `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
-}
 
 export function truncate(s: string, n: number) {
   return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;

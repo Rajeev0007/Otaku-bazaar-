@@ -42,7 +42,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <Markdown source={post.body} className="prose-store mt-8 text-base" />
           {post.tags.length > 0 && (
             <div className="mt-10 flex flex-wrap gap-2">
-              {post.tags.map((t) => <Link key={t} href={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-fg">#{t}</Link>)}
+              {post.tags.map((t) => <Link prefetch={false} key={t} href={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-fg">#{t}</Link>)}
             </div>
           )}
         </article>

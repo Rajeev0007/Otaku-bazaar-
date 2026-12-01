@@ -13,7 +13,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
   const hasPassword = !!(await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } })).passwordHash;
   return (
     <div className="container-page max-w-3xl py-10">
-      <Link href="/account" className="text-sm text-muted hover:text-fg">← My account</Link>
+      <Link prefetch={false} href="/account" className="text-sm text-muted hover:text-fg">← My account</Link>
       <h1 className="mt-3 text-3xl font-semibold">Sign-in &amp; security</h1>
       <div className="mt-6 space-y-3">
         {sp.required && !user.twoStep && <FormError message="The store owner requires two-step sign-in for staff. Turn it on below to open the admin." />}

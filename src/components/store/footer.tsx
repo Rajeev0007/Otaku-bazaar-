@@ -13,7 +13,7 @@ export async function Footer() {
     <footer className="mt-16 border-t border-line bg-surface pb-24 md:pb-0">
       <div className="container-page grid gap-10 py-14 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link prefetch={false} href="/" className="flex items-center gap-2.5">
             <Image src={s.logoUrl} unoptimized={/^https:/.test(s.logoUrl)} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
             <span className="font-semibold">{s.name}</span>
           </Link>
@@ -53,7 +53,7 @@ export async function Footer() {
                 {s.grievanceOfficer.designation}: <span className="text-muted">{s.grievanceOfficer.name}</span>
                 {s.grievanceOfficer.email && <> · {s.grievanceOfficer.email}</>}
                 {s.grievanceOfficer.phone && <> · {s.grievanceOfficer.phone}</>} ·{" "}
-                <Link href="/pages/grievance-redressal" className="underline underline-offset-2 hover:text-fg">How we handle complaints</Link>
+                <Link prefetch={false} href="/pages/grievance-redressal" className="underline underline-offset-2 hover:text-fg">How we handle complaints</Link>
               </p>
             )}
           </div>
@@ -132,7 +132,7 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
       <ul className="space-y-2.5 text-sm text-muted">
         {links.map(([href, label]) => (
           <li key={href}>
-            <Link href={href} className="transition hover:text-fg">
+            <Link prefetch={false} href={href} className="transition hover:text-fg">
               {label}
             </Link>
           </li>

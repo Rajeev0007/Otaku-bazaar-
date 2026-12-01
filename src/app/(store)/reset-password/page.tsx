@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <ResetPasswordForm token={token} />
       ) : (
         <p className="text-sm text-muted">
-          This link is incomplete. <Link href="/forgot-password" className="text-accent hover:underline">Request a new reset link</Link>.
+          This link is incomplete. <Link prefetch={false} href="/forgot-password" className="text-accent hover:underline">Request a new reset link</Link>.
         </p>
       )}
     </AuthShell>

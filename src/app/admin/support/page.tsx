@@ -26,13 +26,13 @@ export default async function SupportAdmin({ searchParams }: { searchParams: Pro
       <PageHeader title="Support inbox" description="Customer messages from the Help page. Replies are emailed to the customer." />
       <div className="mb-4 flex flex-wrap gap-2">
         {TABS.map(([l, ss]) => (
-          <Link key={l} href={`/admin/support?tab=${encodeURIComponent(l)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === l ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>{l} <span className="opacity-60">{n(ss)}</span></Link>
+          <Link prefetch={false} key={l} href={`/admin/support?tab=${encodeURIComponent(l)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === l ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>{l} <span className="opacity-60">{n(ss)}</span></Link>
         ))}
       </div>
       <Table head={["Ticket", "From", "Topic", "Priority", "Waiting since"]} empty={!tickets.length && <p className="p-6 text-center text-sm text-muted">Inbox zero 🎉</p>}>
         {tickets.map((t) => (
           <tr key={t.id} className="hover:bg-surface-2/50">
-            <td className="px-4 py-3"><Link href={`/admin/support/${t.id}`} className="font-medium hover:underline">{t.subject}</Link><span className="block text-xs text-muted">{t.number} · {t._count.messages} message{t._count.messages === 1 ? "" : "s"}</span></td>
+            <td className="px-4 py-3"><Link prefetch={false} href={`/admin/support/${t.id}`} className="font-medium hover:underline">{t.subject}</Link><span className="block text-xs text-muted">{t.number} · {t._count.messages} message{t._count.messages === 1 ? "" : "s"}</span></td>
             <td className="px-4 py-3 text-sm">{t.name}<span className="block text-xs text-muted">{t.email}</span></td>
             <td className="px-4 py-3 text-xs">{TICKET_CATEGORIES[t.category as keyof typeof TICKET_CATEGORIES] ?? t.category}</td>
             <td className={`px-4 py-3 text-xs ${PRIO[t.priority]}`}>{t.priority.toLowerCase()}</td>

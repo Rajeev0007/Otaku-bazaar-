@@ -32,7 +32,7 @@ export function QuickAdd({ productName, variants, inStock, href, full }: { produ
 
   if (!inStock) {
     return (
-      <Link href={href} className={cn("relative z-10 flex h-10 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-medium text-muted", full && "glass w-full")}>
+      <Link prefetch={false} href={href} className={cn("relative z-10 flex h-10 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-medium text-muted", full && "glass w-full")}>
         View details
       </Link>
     );
@@ -40,7 +40,7 @@ export function QuickAdd({ productName, variants, inStock, href, full }: { produ
 
   if (variants.length > 12) {
     return (
-      <Link href={href} className={cn("relative z-10 flex h-10 items-center justify-center gap-2 rounded-full bg-fg px-4 text-sm font-semibold text-bg", full && "w-full")}>
+      <Link prefetch={false} href={href} className={cn("relative z-10 flex h-10 items-center justify-center gap-2 rounded-full bg-fg px-4 text-sm font-semibold text-bg", full && "w-full")}>
         Choose options
       </Link>
     );

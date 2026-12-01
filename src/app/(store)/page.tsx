@@ -70,7 +70,7 @@ async function CategoryTiles({ title }: { title: string }) {
       <SectionHeading title={title} href="/shop" linkLabel="All products" />
       <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
         {cats.map((c) => (
-          <Link key={c.slug} href={`/c/${c.slug}`} className="group relative aspect-[3/4] w-[38vw] shrink-0 overflow-hidden rounded-[var(--radius-card)] bg-surface-2 sm:w-auto">
+          <Link prefetch={false} key={c.slug} href={`/c/${c.slug}`} className="group relative aspect-[3/4] w-[38vw] shrink-0 overflow-hidden rounded-[var(--radius-card)] bg-surface-2 sm:w-auto">
             {c.imageUrl && <ProductImage src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 20vw, 38vw" className="object-cover transition duration-700 group-hover:scale-105" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/5 to-transparent" />
             <div className="absolute inset-x-4 bottom-4 text-white">
@@ -93,7 +93,7 @@ async function FranchiseTiles({ title }: { title: string }) {
       <SectionHeading eyebrow="Trending anime" title={title} href="/anime" linkLabel="All series" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {list.map((f) => (
-          <Link key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-28 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong sm:h-36">
+          <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-28 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong sm:h-36">
             <div className="absolute inset-0 opacity-60 transition duration-500 group-hover:opacity-100" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${f.accentColor ?? "#f0506e"}55, transparent 60%)` }} />
             <div className="relative">
               <p className="font-semibold">{f.name}</p>
@@ -115,7 +115,7 @@ async function Collections({ title }: { title: string }) {
       <SectionHeading title={title} />
       <div className="grid gap-4 md:grid-cols-3">
         {cols.map((c, i) => (
-          <Link key={c.slug} href={`/collections/${c.slug}`} className={`group relative overflow-hidden rounded-[var(--radius-card)] bg-surface-2 ${i === 0 ? "aspect-[4/3] md:row-span-2 md:aspect-auto" : "aspect-[16/9]"}`}>
+          <Link prefetch={false} key={c.slug} href={`/collections/${c.slug}`} className={`group relative overflow-hidden rounded-[var(--radius-card)] bg-surface-2 ${i === 0 ? "aspect-[4/3] md:row-span-2 md:aspect-auto" : "aspect-[16/9]"}`}>
             {c.imageUrl && <ProductImage src={c.imageUrl} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
             <div className="absolute inset-x-6 bottom-6 text-white">
@@ -144,7 +144,7 @@ async function PromoBanner() {
           <h2 className="text-3xl font-semibold text-white sm:text-4xl">{b.title}</h2>
           {b.subtitle && <p className="mt-3 text-white/75">{b.subtitle}</p>}
           {b.ctaHref && (
-            <Link href={b.ctaHref} className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black hover:bg-white/90">
+            <Link prefetch={false} href={b.ctaHref} className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black hover:bg-white/90">
               {b.ctaLabel ?? "Shop now"} <Icon name="arrow-right" size={16} />
             </Link>
           )}
@@ -176,7 +176,7 @@ async function Reviews({ title }: { title: string }) {
                 {r.authorName}
                 {r.isVerified && <span className="ml-2 text-success">✓ Verified purchase</span>}
               </span>
-              <Link href={`/p/${r.product.slug}`} className="truncate text-muted hover:text-fg">
+              <Link prefetch={false} href={`/p/${r.product.slug}`} className="truncate text-muted hover:text-fg">
                 {r.product.name}
               </Link>
             </figcaption>

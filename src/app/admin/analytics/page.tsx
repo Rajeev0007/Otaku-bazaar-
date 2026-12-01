@@ -36,7 +36,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         actions={
           <div className="flex rounded-full border border-line p-1 text-sm">
             {RANGES.map((d) => (
-              <Link key={d} href={`/admin/analytics?days=${d}`} className={`rounded-full px-3 py-1.5 ${d === days ? "bg-fg font-semibold text-bg" : "text-muted hover:text-fg"}`} aria-current={d === days ? "page" : undefined}>
+              <Link prefetch={false} key={d} href={`/admin/analytics?days=${d}`} className={`rounded-full px-3 py-1.5 ${d === days ? "bg-fg font-semibold text-bg" : "text-muted hover:text-fg"}`} aria-current={d === days ? "page" : undefined}>
                 {d} days
               </Link>
             ))}
@@ -98,7 +98,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <Table head={["Product", "Units", "Sales"]} empty={!sellers.length ? <Empty>No orders in this period.</Empty> : undefined}>
             {sellers.map((p) => (
               <tr key={(p.productId ?? "") + p.name}>
-                <td className="px-4 py-2.5">{p.productId ? <Link href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link> : p.name}</td>
+                <td className="px-4 py-2.5">{p.productId ? <Link prefetch={false} href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link> : p.name}</td>
                 <td className="px-4 py-2.5 tabular-nums">{p.units}</td>
                 <td className="px-4 py-2.5 tabular-nums">{inr(p.revenue)}</td>
               </tr>
@@ -110,7 +110,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <Table head={["Product", "Views", "Add to cart"]} empty={!viewed.length ? <Empty>No product views recorded yet.</Empty> : undefined}>
             {viewed.map((p) => (
               <tr key={p.productId}>
-                <td className="px-4 py-2.5"><Link href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link></td>
+                <td className="px-4 py-2.5"><Link prefetch={false} href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link></td>
                 <td className="px-4 py-2.5 tabular-nums">{p.views}</td>
                 <td className="px-4 py-2.5 tabular-nums">{p.addToCarts} <span className="text-xs text-muted">({pct(p.addToCarts, p.views)})</span></td>
               </tr>

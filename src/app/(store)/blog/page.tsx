@@ -34,9 +34,9 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
       </div>
       {tags.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/blog" className={`rounded-full px-3 py-1.5 text-sm ${!tag ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>All</Link>
+          <Link prefetch={false} href="/blog" className={`rounded-full px-3 py-1.5 text-sm ${!tag ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>All</Link>
           {tags.map((t) => (
-            <Link key={t.tag} href={`/blog?tag=${encodeURIComponent(t.tag)}`} className={`rounded-full px-3 py-1.5 text-sm ${tag === t.tag ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>#{t.tag}</Link>
+            <Link prefetch={false} key={t.tag} href={`/blog?tag=${encodeURIComponent(t.tag)}`} className={`rounded-full px-3 py-1.5 text-sm ${tag === t.tag ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>#{t.tag}</Link>
           ))}
         </div>
       )}
@@ -46,7 +46,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((p, i) => (
             <article key={p.id} className={`anime-card group flex flex-col ${i === 0 && page === 1 && !tag ? "sm:col-span-2 lg:col-span-2" : ""}`}>
-              <Link href={`/blog/${p.slug}`} className="block overflow-hidden rounded-[var(--radius-card)] bg-surface-2">
+              <Link prefetch={false} href={`/blog/${p.slug}`} className="block overflow-hidden rounded-[var(--radius-card)] bg-surface-2">
                 {p.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.coverUrl} alt="" loading={i < 3 ? "eager" : "lazy"} className="aspect-[16/9] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
@@ -56,7 +56,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
               </Link>
               <div className="mt-4">
                 <p className="text-xs text-muted">{p.publishedAt && date(p.publishedAt)} · {p.readMinutes} min read</p>
-                <h2 className="mt-1 text-xl font-semibold leading-snug"><Link href={`/blog/${p.slug}`} className="hover:underline">{p.title}</Link></h2>
+                <h2 className="mt-1 text-xl font-semibold leading-snug"><Link prefetch={false} href={`/blog/${p.slug}`} className="hover:underline">{p.title}</Link></h2>
                 {p.excerpt && <p className="mt-2 line-clamp-3 text-sm text-muted">{p.excerpt}</p>}
               </div>
             </article>
@@ -65,9 +65,9 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
       )}
       {pageCount > 1 && (
         <nav className="mt-10 flex justify-center gap-3 text-sm" aria-label="Pages">
-          {page > 1 && <Link href={href(page - 1)} className="rounded-full border border-line px-4 py-2 hover:bg-surface-2">← Newer</Link>}
+          {page > 1 && <Link prefetch={false} href={href(page - 1)} className="rounded-full border border-line px-4 py-2 hover:bg-surface-2">← Newer</Link>}
           <span className="px-2 py-2 text-muted">Page {page} of {pageCount}</span>
-          {page < pageCount && <Link href={href(page + 1)} className="rounded-full border border-line px-4 py-2 hover:bg-surface-2">Older →</Link>}
+          {page < pageCount && <Link prefetch={false} href={href(page + 1)} className="rounded-full border border-line px-4 py-2 hover:bg-surface-2">Older →</Link>}
         </nav>
       )}
     </div>

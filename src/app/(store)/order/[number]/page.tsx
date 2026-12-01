@@ -69,7 +69,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
         <div className="flex gap-2">
           {o.status !== "PENDING_PAYMENT" && o.status !== "CANCELLED" && (
-            <Link href={`/order/${o.number}/invoice`} className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
+            <Link prefetch={false} href={`/order/${o.number}/invoice`} className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
           )}
           <span className={cn("rounded-full px-3 py-2 text-sm font-semibold", off ? "bg-danger/15 text-danger" : o.status === "PENDING_PAYMENT" ? "bg-warning/15 text-warning" : "bg-success/15 text-success")}>{ORDER_STATUS_LABEL[o.status]}</span>
         </div>
@@ -115,7 +115,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <li key={i.id} className="flex gap-3 py-3 text-sm">
                 <div className="relative h-16 w-13 shrink-0 overflow-hidden rounded-xl bg-surface-2">{i.imageUrl && <ProductImage src={i.imageUrl} alt="" fill sizes="52px" className="object-cover" />}</div>
                 <div className="min-w-0 flex-1">
-                  {i.variant?.product.slug ? <Link href={`/p/${i.variant.product.slug}`} className="font-medium hover:underline">{i.productName}</Link> : <p className="font-medium">{i.productName}</p>}
+                  {i.variant?.product.slug ? <Link prefetch={false} href={`/p/${i.variant.product.slug}`} className="font-medium hover:underline">{i.productName}</Link> : <p className="font-medium">{i.productName}</p>}
                   <p className="text-xs text-muted">{i.variantTitle !== "Default" && `${i.variantTitle} · `}Qty {i.quantity} · {formatMoney(i.unitPrice, c)} each</p>
                   {canReturn && i.variantId && <div className="mt-2">{reviewed.has(i.id) ? <span className="text-xs text-success">✓ Reviewed</span> : <ReviewForm orderItemId={i.id} number={o.number} name={i.productName} />}</div>}
                 </div>
@@ -176,7 +176,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           )}
           {returnable && <ReturnForm number={o.number} items={returnable.items.map((i) => ({ ...i, deadline: i.deadline?.toISOString() ?? null }))} reasons={RETURN_REASONS} cod={o.paymentMethod === "cod"} />}
-          <p className="text-center text-xs text-muted">Need help? <Link href="/pages/contact" className="underline">Contact us</Link> with your order number.</p>
+          <p className="text-center text-xs text-muted">Need help? <Link prefetch={false} href="/pages/contact" className="underline">Contact us</Link> with your order number.</p>
         </aside>
       </div>
     </div>

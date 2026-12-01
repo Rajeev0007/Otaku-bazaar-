@@ -21,8 +21,8 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
         description="Errors customers hit on the live store, grouped. Super Admins get an email when a new one appears (at most every 6 hours per error). Personal data is removed before saving."
         actions={
           <div className="flex gap-2 text-sm">
-            <Link href="/admin/errors" className={`rounded-full px-3 py-1.5 ${!resolved ? "bg-fg text-bg" : "border border-line text-muted"}`}>Open <span className="opacity-60">{open}</span></Link>
-            <Link href="/admin/errors?show=resolved" className={`rounded-full px-3 py-1.5 ${resolved ? "bg-fg text-bg" : "border border-line text-muted"}`}>Resolved</Link>
+            <Link prefetch={false} href="/admin/errors" className={`rounded-full px-3 py-1.5 ${!resolved ? "bg-fg text-bg" : "border border-line text-muted"}`}>Open <span className="opacity-60">{open}</span></Link>
+            <Link prefetch={false} href="/admin/errors?show=resolved" className={`rounded-full px-3 py-1.5 ${resolved ? "bg-fg text-bg" : "border border-line text-muted"}`}>Resolved</Link>
           </div>
         }
       />

@@ -37,8 +37,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         back={{ href: "/admin/orders", label: "Orders" }}
         actions={
           <>
-            <Link href={`/admin/orders/${o.id}/print?kind=packing`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Packing slip</Link>
-            <Link href={`/admin/orders/${o.id}/print?kind=invoice`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
+            <Link prefetch={false} href={`/admin/orders/${o.id}/print?kind=packing`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Packing slip</Link>
+            <Link prefetch={false} href={`/admin/orders/${o.id}/print?kind=invoice`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
           </>
         }
       />
@@ -109,7 +109,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
         <div className="space-y-6">
           <Card title="Customer">
-            <p className="text-sm">{a.fullName}{o.user && <Link href={`/admin/customers/${o.user.id}`} className="ml-2 text-xs text-accent hover:underline">profile</Link>}</p>
+            <p className="text-sm">{a.fullName}{o.user && <Link prefetch={false} href={`/admin/customers/${o.user.id}`} className="ml-2 text-xs text-accent hover:underline">profile</Link>}</p>
             <p className="text-sm text-muted">{o.email}<br />{o.phone}</p>
             <p className="mt-3 text-sm font-medium">Ship to</p>
             <p className="text-sm text-muted">{[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.postalCode}{a.country && a.country !== "IN" && <>, <b>{COUNTRIES[a.country] ?? a.country}</b></>}<br />{a.phone}{a.instructions && <><br />“{a.instructions}”</>}</p>

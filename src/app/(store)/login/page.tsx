@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       footer={
         <>
           New here?{" "}
-          <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-fg hover:underline">
+          <Link prefetch={false} href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-fg hover:underline">
             Create an account
           </Link>
         </>

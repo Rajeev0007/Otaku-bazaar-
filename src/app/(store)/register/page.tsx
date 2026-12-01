@@ -19,7 +19,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       footer={
         <>
           Already have an account?{" "}
-          <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-fg hover:underline">
+          <Link prefetch={false} href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-fg hover:underline">
             Sign in
           </Link>
         </>

@@ -31,7 +31,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       </p>
       <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {quick.map(([href, icon, t, d]) => (
-          <Link key={href} href={href} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong">
+          <Link prefetch={false} key={href} href={href} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong">
             <Icon name={icon} size={20} className="text-accent" />
             <p className="mt-2 font-semibold">{t}</p>
             <p className="text-xs text-muted">{d}</p>
@@ -58,7 +58,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       )}
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-8">
         <h2 className="text-xl font-semibold">Send us a message</h2>
-        <p className="mb-6 mt-1 text-sm text-muted">We reply by email.{user && <> Your tickets are in <Link href="/account/support" className="underline">My account → Support</Link>.</>}</p>
+        <p className="mb-6 mt-1 text-sm text-muted">We reply by email.{user && <> Your tickets are in <Link prefetch={false} href="/account/support" className="underline">My account → Support</Link>.</>}</p>
         <SupportForm categories={TICKET_CATEGORIES} name={user?.name} email={user?.email} orderNumber={order} />
       </section>
     </div>

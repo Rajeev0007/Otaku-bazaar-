@@ -41,7 +41,7 @@ export function MobileTabBar() {
 
 function Tab({ href, label, icon, active }: { href: string; label: string; icon: IconName; active: boolean }) {
   return (
-    <Link href={href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-medium transition", active ? "text-fg" : "text-muted")} aria-current={active ? "page" : undefined}>
+    <Link prefetch={false} href={href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-medium transition", active ? "text-fg" : "text-muted")} aria-current={active ? "page" : undefined}>
       <Icon name={icon} size={22} filled={active && icon === "heart"} strokeWidth={active ? 2 : 1.7} />
       {label}
     </Link>

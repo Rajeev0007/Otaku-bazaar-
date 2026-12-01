@@ -1,4 +1,4 @@
-import type { TicketPriority, TicketStatus } from "@prisma/client";
+import type { TicketPriority } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { randomToken } from "@/server/security/crypto";
@@ -53,9 +53,6 @@ export async function addMessage(ticketId: string, body: string, author: { userI
   if (author.isStaff) await mail(ticketId, "reply", text);
 }
 
-export async function updateTicket(ticketId: string, patch: { status?: TicketStatus; priority?: TicketPriority; assigneeId?: string | null }) {
-  return db.supportTicket.update({ where: { id: ticketId }, data: patch });
-}
 
 async function mail(ticketId: string, kind: "created" | "reply", body?: string) {
   try {

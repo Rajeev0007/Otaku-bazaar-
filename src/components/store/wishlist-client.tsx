@@ -60,12 +60,12 @@ function WishlistActions({ item }: { item: Item }) {
             Move to cart
           </Button>
         ) : (
-          <Link href={`/p/${item.slug}`} className="flex h-9 flex-1 items-center justify-center rounded-full bg-fg text-sm font-semibold text-bg">
+          <Link prefetch={false} href={`/p/${item.slug}`} className="flex h-9 flex-1 items-center justify-center rounded-full bg-fg text-sm font-semibold text-bg">
             Choose options
           </Link>
         )
       ) : (
-        <Link href={`/p/${item.slug}`} className="flex h-9 flex-1 items-center justify-center rounded-full border border-line text-sm font-medium text-muted">
+        <Link prefetch={false} href={`/p/${item.slug}`} className="flex h-9 flex-1 items-center justify-center rounded-full border border-line text-sm font-medium text-muted">
           Get restock alert
         </Link>
       )}

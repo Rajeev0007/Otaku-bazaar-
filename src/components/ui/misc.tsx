@@ -85,7 +85,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
           <li key={i} className="flex items-center gap-1.5">
             {i > 0 && <Icon name="chevron-right" size={12} className="text-subtle" />}
             {c.href && i < items.length - 1 ? (
-              <Link href={c.href} className="transition hover:text-fg">
+              <Link prefetch={false} href={c.href} className="transition hover:text-fg">
                 {c.label}
               </Link>
             ) : (
@@ -108,20 +108,20 @@ export function Pagination({ page, pageCount, hrefFor }: { page: number; pageCou
   return (
     <nav aria-label="Pagination" className="flex items-center justify-center gap-1.5">
       {page > 1 ? (
-        <Link href={hrefFor(page - 1)} className={cn(cls, "hover:bg-surface-2")} aria-label="Previous page" rel="prev">
+        <Link prefetch={false} href={hrefFor(page - 1)} className={cn(cls, "hover:bg-surface-2")} aria-label="Previous page" rel="prev">
           <Icon name="chevron-left" size={16} />
         </Link>
       ) : null}
       {sorted.map((p, i) => (
         <span key={p} className="flex items-center gap-1.5">
           {i > 0 && p - sorted[i - 1]! > 1 && <span className="px-1 text-subtle">…</span>}
-          <Link href={hrefFor(p)} aria-current={p === page ? "page" : undefined} className={cn(cls, p === page ? "bg-fg font-semibold text-bg" : "hover:bg-surface-2")}>
+          <Link prefetch={false} href={hrefFor(p)} aria-current={p === page ? "page" : undefined} className={cn(cls, p === page ? "bg-fg font-semibold text-bg" : "hover:bg-surface-2")}>
             {p}
           </Link>
         </span>
       ))}
       {page < pageCount ? (
-        <Link href={hrefFor(page + 1)} className={cn(cls, "hover:bg-surface-2")} aria-label="Next page" rel="next">
+        <Link prefetch={false} href={hrefFor(page + 1)} className={cn(cls, "hover:bg-surface-2")} aria-label="Next page" rel="next">
           <Icon name="chevron-right" size={16} />
         </Link>
       ) : null}
@@ -138,7 +138,7 @@ export function SectionHeading({ eyebrow, title, subtitle, href, linkLabel = "Vi
         {subtitle && <p className="mt-1.5 text-sm text-muted">{subtitle}</p>}
       </div>
       {href && (
-        <Link href={href} className="group hidden shrink-0 items-center gap-1 text-sm font-medium text-muted transition hover:text-fg sm:flex">
+        <Link prefetch={false} href={href} className="group hidden shrink-0 items-center gap-1 text-sm font-medium text-muted transition hover:text-fg sm:flex">
           {linkLabel}
           <Icon name="arrow-right" size={16} className="transition group-hover:translate-x-0.5" />
         </Link>

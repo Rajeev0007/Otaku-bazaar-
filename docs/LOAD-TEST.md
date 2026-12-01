@@ -25,3 +25,25 @@ That's about 38 requests/second with no server errors. With a single request at 
 - **Neon:** if pages slow down while the CPU in Vercel stays low, the database is the limit. In Neon, raise the compute size or enable autoscaling, and use the pooled connection string (`-pooler` host) for `DATABASE_URL`.
 - **Before a big drop:** run the test against a preview deployment with the drop's products loaded, at about 2× the shoppers you expect at once.
 - Menus, homepage sections and store settings are cached for up to a minute per server instance. Admin saves clear the cache on the instance that saved, so other visitors may see a change up to a minute later.
+
+## Browser performance (1 December 2026)
+
+Mid-range phone (Chrome, 4× CPU slowdown), before and after the performance pass:
+
+| Page | Main-thread blocking before → after | Background CPU while idle |
+|---|---|---|
+| Home (classic) | 137 ms → 141 ms | 25% → 14% |
+| Home (Sakura, animated) | 230 ms → 106 ms | 57% → 33% |
+| Shop | 324 ms → 110 ms | 8% → 1% |
+| Product | 432 ms → 69 ms | 11% → 1% |
+| Admin products | 364 ms → 55 ms | 0% |
+| Admin orders | 400 ms → 50 ms | 0% |
+
+What changed:
+- Links no longer prefetch pages: up to 37 background requests per page before, 0 now.
+- The closed cart drawer stopped running its loading animation forever.
+- Phones skip the live blur behind the header and tab bar, which was redrawn every frame over animated backgrounds.
+- Anime backgrounds run at 30 fps on phones (45 on desktop) at 1× resolution, and ignore address-bar resizes while scrolling.
+- Hero speed lines don't animate on phones.
+- Product rails re-render only when an arrow appears or disappears, not on every scroll event.
+- Database round trips per page dropped. Prisma `relationJoins` loads nested data in one query, and the store no longer re-checks setup on every view. Product page: 25 → 9 queries; admin products: 14 → 4; cart: 7 → 1.

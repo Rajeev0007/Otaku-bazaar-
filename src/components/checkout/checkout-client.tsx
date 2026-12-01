@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Quote } from "@/server/checkout/pricing";
-import { COUNTRIES, INDIAN_STATES, type PaymentMethod } from "@/lib/checkout";
+import { COUNTRIES, INDIAN_STATES } from "@/lib/regions";
+import type { PaymentMethod } from "@/lib/checkout";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -203,14 +204,14 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
         <FormError message={error} />
         {quote.problems.map((p) => (
           <p key={p} className="flex items-start gap-2 rounded-2xl bg-warning/10 p-3 text-sm text-warning" role="alert">
-            <Icon name="alert" size={16} className="mt-0.5 shrink-0" /> {p} <Link href="/cart" className="ml-auto shrink-0 font-semibold underline">Edit cart</Link>
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" /> {p} <Link prefetch={false} href="/cart" className="ml-auto shrink-0 font-semibold underline">Edit cart</Link>
           </p>
         ))}
 
         <Step n={1} title="Contact">
           {!user && (
             <p className="mb-3 text-sm text-muted">
-              Checking out as a guest. <Link href="/login?next=/checkout" className="font-medium text-fg underline underline-offset-2">Sign in</Link> for saved addresses and order history.
+              Checking out as a guest. <Link prefetch={false} href="/login?next=/checkout" className="font-medium text-fg underline underline-offset-2">Sign in</Link> for saved addresses and order history.
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -302,7 +303,7 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
 
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
           <p className="text-sm text-muted">
-            By placing this order you agree to our <Link href="/pages/terms" className="underline">Terms</Link>, <Link href="/pages/returns-policy" className="underline">Returns Policy</Link> and <Link href="/pages/privacy-policy" className="underline">Privacy Policy</Link>.
+            By placing this order you agree to our <Link prefetch={false} href="/pages/terms" className="underline">Terms</Link>, <Link prefetch={false} href="/pages/returns-policy" className="underline">Returns Policy</Link> and <Link prefetch={false} href="/pages/privacy-policy" className="underline">Privacy Policy</Link>.
           </p>
           <Button size="lg" className="mt-4 w-full" onClick={place} loading={placing} disabled={blocked || quoting}>
             {quote.total === 0 && quote.lines.length ? "Place order · fully paid" : payment === "cod" ? `Place order · ${formatMoney(quote.total, quote.currency)}` : `Pay ${formatMoney(quote.total, quote.currency)}`}

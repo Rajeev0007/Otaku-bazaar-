@@ -110,14 +110,30 @@ Each Vercel build runs `scripts/vercel-build.sh`. It applies database migrations
 ## Project layout
 
 ```
-prisma/            schema.prisma (all commerce entities), migrations, seed
-src/app/(store)/   storefront routes        src/app/admin/   admin routes + server actions
-src/app/api/       search, cart, uploads, OAuth, demo art
-src/server/        domain logic: auth, cart, catalog, inventory, wishlist, shipping, storage, settings
-src/components/    ui/ (design system), store/, admin/, auth/, account/
-src/lib/           shared pure helpers (money, filters, markdown, seo)
-tests/ e2e/        vitest unit/integration, Playwright e2e
+prisma/                   schema.prisma, migrations (applied automatically on deploy), seed
+scripts/                  vercel-build.sh, ensure-setup.ts, load-test.mjs
+src/middleware.ts         per-request CSP nonce, /setup redirect when no database
+src/instrumentation.ts    records uncaught server errors (Admin → Site errors)
+src/app/(store)/          storefront pages (shop, product, cart, checkout, account, blog, support…)
+src/app/admin/            admin pages; actions/ = admin server actions, one file per area
+src/app/actions/          shopper server actions (auth, cart, checkout, support, two-step…)
+src/app/api/              route handlers: webhooks, uploads, exports, backup, cron, events, errors
+src/server/               business logic, one folder per domain: auth, orders, checkout, payments,
+                          shipping, returns, rewards, catalog, cart, inventory, marketing, blog,
+                          analytics, monitoring, admin (guard.ts = permission wrapper for actions)
+src/components/           ui/ (design system), store/, checkout/, account/, admin/, auth/, support/
+src/lib/                  shared helpers with no server secrets: money, regions, themes, markdown,
+                          seo, admin-nav (menu), validation and checkout schemas
+tests/ e2e/               vitest unit + integration (real Postgres), Playwright desktop + mobile
+docs/                     DEPLOY-VERCEL, LAUNCH-CHECKLIST, LOAD-TEST
 ```
+
+**Rules of thumb:**
+- Pages and server actions stay thin: they check access, then call `src/server/*`.
+- Every admin action goes through `guarded()`, which checks the permission and two-step, and maps errors.
+- Money is integer paise; dates are shown in India time (`timeZone: "Asia/Kolkata"`).
+- Links don't prefetch (`prefetch={false}`): store pages are personal and dynamic, so prefetching only added load.
+- Shared, non-personal data (menus, homepage rails, settings) is cached for up to a minute per server (`src/server/memo.ts`); admin saves clear it.
 
 ## Roadmap
 
