@@ -107,9 +107,14 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    /* No global smooth scrolling: it animated every page change and scroll restore (back button)
+       from the old position, which looked like the page sticking or jumping. */
     scrollbar-gutter: stable;
+    scroll-padding-top: 5.5rem; /* in-page links (#reviews) land below the sticky header */
   }
+  /* Set by lockScroll() while a drawer, search or full-screen gallery is open. */
+  html[data-scroll-locked], html[data-scroll-locked] body { overflow: hidden; }
+  html[data-scroll-locked] body { overscroll-behavior: none; }
   body {
     background: var(--bg);
     color: var(--fg);
@@ -401,24 +406,30 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
     radial-gradient(40% 36% at 70% 85%, rgb(255 140 200 / 0.35), transparent 70%),
     radial-gradient(36% 30% at 25% 80%, rgb(90 240 220 / 0.3), transparent 70%),
     #0b0d17;
-  filter: blur(40px) saturate(130%);
-  animation: liquid-drift 38s ease-in-out infinite alternate;
+  /* No CSS filter and translate-only motion: the layer is painted once and just slides on the GPU.
+     (A blur filter plus scale/rotate re-rasterised it every frame and made scrolling stutter.) */
+  animation: liquid-drift 40s ease-in-out infinite alternate;
   will-change: transform;
 }
 @keyframes liquid-drift {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  50% { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08); }
-  100% { transform: translate3d(-4%, 3%, 0) rotate(-6deg) scale(1.02); }
+  from { transform: translate3d(-3%, 2%, 0); }
+  to { transform: translate3d(3%, -2%, 0); }
 }
 @media (prefers-reduced-motion: reduce) { [data-anime="liquid"] body::before { animation: none; } }
 @layer components {
-  /* Glass panels: translucent fill, bright top edge (the "specular" highlight), soft depth. */
+  /* Glass panels: translucent fill, bright top edge (the "specular" highlight), soft depth.
+     Cards don't use backdrop-filter: dozens of live blurs over a moving background is what made pages
+     stutter. The background is already soft, so a tinted fill looks the same. Only floating layers
+     (menus, drawers) blur what's behind them. */
   [data-anime="liquid"] :is(.rounded-2xl.border, .rounded-\[var\(--radius-card\)\].border, .anime-card > :first-child, aside[role="dialog"], [role="menu"]) {
     background-color: rgb(255 255 255 / 0.07);
     border-color: rgb(255 255 255 / 0.16);
     box-shadow: var(--glow);
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
+  }
+  [data-anime="liquid"] :is(aside[role="dialog"], [role="menu"]) {
+    background-color: rgb(16 20 36 / 0.78);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
   }
   [data-anime="liquid"] .glass { background: rgb(14 18 32 / 0.42); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08); }
   [data-anime="liquid"] .btn-primary { background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(205 230 255 / 0.85)); color: #071422; box-shadow: inset 0 1px 0 #fff, 0 8px 22px -10px rgb(154 215 255 / 0.9); }

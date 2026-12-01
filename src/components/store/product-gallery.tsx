@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 import { ProductImage } from "@/components/store/product-image";
+import { lockScroll } from "@/lib/scroll-lock";
 
 type Img = { url: string; alt: string };
 
@@ -25,7 +26,7 @@ export function ProductGallery({ images, videoUrl, name, badge }: { images: Img[
 
   useEffect(() => {
     if (!full) return;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setFull(false);
       if (e.key === "ArrowRight") setActive((a) => (a + 1) % media.length);
@@ -33,7 +34,7 @@ export function ProductGallery({ images, videoUrl, name, badge }: { images: Img[
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [full, media.length]);

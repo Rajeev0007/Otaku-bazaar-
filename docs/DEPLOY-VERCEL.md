@@ -23,6 +23,7 @@ store's **admin panel** after it's live. No environment variables to type.
 | 13 | Download a backup and test a Neon restore once | Admin → Backup | 10 min |
 | 14 | Switch Razorpay to **live** keys after Razorpay activates your account; do one real ₹1–₹10 payment and refund it | Admin → Integrations | 5 min |
 | 15 | Add your domain; move Vercel to **Pro** (the Hobby plan is for non-commercial use) | Vercel → Domains / Billing | 10 min |
+| 16 | On Pro, turn on **Skew Protection** so tabs opened before a deploy keep working (sign-in, add to cart) | Vercel → Settings → Advanced | 1 min |
 
 The dashboard's **Launch setup** checklist tracks most of these and links to each screen. The business and legal side (GST, policies, trademarks) is in [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 

@@ -12,6 +12,7 @@ import { SearchBox } from "@/components/store/search-box";
 import { ThemePicker } from "@/components/store/theme-runtime";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { ProductImage } from "@/components/store/product-image";
+import { lockScroll } from "@/lib/scroll-lock";
 
 type Cat = { slug: string; name: string; imageUrl: string | null; children: { slug: string; name: string }[] };
 type Franchise = { slug: string; name: string; isTrending: boolean; imageUrl: string | null };
@@ -36,6 +37,9 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
     setMenu(null);
     setDrawer(false);
   }, [pathname]);
+
+  // The phone menu covers the page: stop the page underneath from scrolling while it is open.
+  useEffect(() => (drawer ? lockScroll() : undefined), [drawer]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && (setMenu(null), setDrawer(false));

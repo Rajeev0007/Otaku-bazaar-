@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { useShopper } from "@/components/store/shopper-context";
 import { CartLine, FreeShippingProgress } from "@/components/store/cart-lines";
+import { lockScroll } from "@/lib/scroll-lock";
 
 export function CartDrawer() {
   const { cartOpen, setCartOpen, cartCount } = useShopper();
@@ -36,11 +37,11 @@ export function CartDrawer() {
 
   useEffect(() => {
     if (!cartOpen) return;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setCartOpen(false);
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [cartOpen, setCartOpen]);

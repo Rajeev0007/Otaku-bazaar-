@@ -11,6 +11,7 @@ import { useShopper } from "@/components/store/shopper-context";
 import { ProductImage } from "@/components/store/product-image";
 import { addToCartAction } from "@/app/actions/cart";
 import { track } from "@/lib/track";
+import { lockScroll } from "@/lib/scroll-lock";
 
 type SuggestProduct = { id: string; slug: string; name: string; image: string | null; price: number; compareAt: number | null; currency: string; rating: number; ratingCount: number; inStock: boolean; franchise: string | null; singleVariantId: string | null };
 type SuggestResponse = { products: SuggestProduct[]; categories: { slug: string; name: string }[]; anime: { slug: string; name: string }[]; didYouMean: string | null; trending: string[] };
@@ -64,10 +65,11 @@ export function SearchBox() {
   useEffect(() => {
     if (!open) return;
     setRecent(readRecentSearches());
-    document.body.style.overflow = "hidden";
-    setTimeout(() => inputRef.current?.focus(), 20);
+    const unlock = lockScroll();
+    const t = setTimeout(() => inputRef.current?.focus(), 20);
     return () => {
-      document.body.style.overflow = "";
+      clearTimeout(t);
+      unlock();
     };
   }, [open]);
 

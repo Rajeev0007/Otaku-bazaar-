@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { lockScroll } from "@/lib/scroll-lock";
 
 type Item = { href: string; label: string; icon: IconName; count: number };
 type Section = { section: string; items: Item[] };
@@ -14,12 +15,7 @@ export function AdminNav({ sections, user }: { sections: Section[]; user: { name
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+  useEffect(() => (open ? lockScroll() : undefined), [open]);
   // Longest matching prefix wins, so /admin/orders/123 highlights Orders, not Dashboard.
   const current = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => (i.href === "/admin" ? pathname === "/admin" : pathname === i.href || pathname.startsWith(`${i.href}/`)));
 
