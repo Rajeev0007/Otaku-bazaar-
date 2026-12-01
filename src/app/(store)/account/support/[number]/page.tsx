@@ -20,7 +20,7 @@ export default async function TicketPage({ params }: { params: Promise<{ number:
       <ol className="mb-6 space-y-3">
         {t.messages.map((m) => (
           <li key={m.id} className={cn("max-w-[85%] rounded-2xl p-4 text-sm", m.isStaff ? "bg-surface-2" : "ml-auto bg-accent-soft")}>
-            <p className="mb-1 text-xs font-semibold">{m.isStaff ? "The Otaku Bazaar" : "You"} · <span className="font-normal text-muted">{m.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></p>
+            <p className="mb-1 text-xs font-semibold">{m.isStaff ? "The Otaku Bazaar" : "You"} · <span className="font-normal text-muted">{m.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</span></p>
             <p className="whitespace-pre-wrap">{m.body}</p>
           </li>
         ))}

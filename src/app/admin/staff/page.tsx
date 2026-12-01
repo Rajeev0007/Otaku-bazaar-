@@ -3,6 +3,8 @@ import { db } from "@/server/db";
 import { PERMISSIONS } from "@/server/auth/permissions";
 import { Card, PageHeader, Table } from "@/components/admin/ui";
 import { StaffRoleForm } from "@/components/admin/staff-form";
+import { ConfirmButton } from "@/components/admin/simple-form";
+import { resetStaffTwoStepAction } from "@/app/admin/actions";
 
 export default async function StaffPage() {
   await requireStaff("staff.manage", "/admin/staff");
@@ -19,7 +21,7 @@ export default async function StaffPage() {
         <Card title="Add or update a staff member" description="The person must already have a customer account.">
           <StaffRoleForm roles={roleOptions} />
         </Card>
-        <Table head={["Staff member", "Roles", "Last login", "Edit"]}>
+        <Table head={["Staff member", "Roles", "Two-step", "Last login", "Edit"]}>
           {staff.map((u) => (
             <tr key={u.id}>
               <td className="px-4 py-3">
@@ -27,7 +29,17 @@ export default async function StaffPage() {
                 <span className="block text-xs text-muted">{u.email}</span>
               </td>
               <td className="px-4 py-3 text-sm">{u.roles.map((r) => r.role.name).join(", ") || <span className="text-muted">No roles</span>}</td>
-              <td className="px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) ?? "Never"}</td>
+              <td className="px-4 py-3 text-xs">
+                {u.totpEnabledAt ? (
+                  <>
+                    <span className="font-semibold text-success">On</span>
+                    <ConfirmButton action={resetStaffTwoStepAction.bind(null, u.id)} label="Reset" confirmText={`Reset two-step sign-in for ${u.email}? Only do this after confirming who they are (e.g. they lost their phone). They'll be signed out and must set it up again.`} className="ml-2 text-xs text-muted hover:text-danger" />
+                  </>
+                ) : (
+                  <span className="font-semibold text-warning">Off</span>
+                )}
+              </td>
+              <td className="px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) ?? "Never"}</td>
               <td className="px-4 py-3">
                 <StaffRoleForm roles={roleOptions} email={u.email} current={u.roles.map((r) => r.role.key)} compact />
               </td>

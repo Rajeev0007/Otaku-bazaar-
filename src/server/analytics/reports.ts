@@ -195,3 +195,11 @@ export async function abandonedCarts(since: Date, take = 10) {
     })),
   };
 }
+
+/** Cart reminders sent in the period, and how many of those carts became paid/placed orders. */
+export async function cartRecovery(since: Date) {
+  const sent = await db.cart.findMany({ where: { recoverySentAt: { gte: since } }, select: { recoveredOrderId: true, recoverySentAt: true } });
+  const ids = sent.map((c) => c.recoveredOrderId).filter((x): x is string => !!x);
+  const orders = ids.length ? await db.order.findMany({ where: { id: { in: ids }, ...COUNTED_ORDER }, select: { grandTotal: true } }) : [];
+  return { sent: sent.length, recovered: orders.length, revenue: orders.reduce((n, o) => n + o.grandTotal, 0) };
+}

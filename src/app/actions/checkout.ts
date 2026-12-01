@@ -17,9 +17,22 @@ import { fieldErrors } from "@/lib/validation";
 import { orderAccessCookie } from "@/server/orders/access";
 
 export async function quoteAction(raw: unknown): Promise<Quote> {
+  // Quotes evaluate coupon and gift card codes, so throttle them like every other code check.
+  const ip = await clientIp();
+  await enforceRateLimit(`quote:${ip}`, 120, 10 * 60);
   const input = quoteSchema.parse(raw);
+  if (input.couponCode || input.giftCardCode) await enforceRateLimit(`quote-code:${ip}`, 40, 10 * 60);
   const user = await getCurrentUser();
-  return buildQuote(await getCurrentCart(), { ...input, email: input.email || user?.email, userId: user?.id });
+  const cart = await getCurrentCart();
+  // Remember the email for one cart reminder only when the shopper agreed to marketing emails.
+  const { emailSchema } = await import("@/lib/validation");
+  const email = emailSchema.safeParse(input.email || user?.email || "");
+  if (cart && email.success) {
+    const consent = input.marketingOptIn || (user ? (await db.user.findUnique({ where: { id: user.id }, select: { marketingOptIn: true } }))?.marketingOptIn : false);
+    const want = consent ? email.data : null;
+    if (cart.email !== want) await db.cart.update({ where: { id: cart.id }, data: { email: want } }).catch(() => undefined);
+  }
+  return buildQuote(cart, { ...input, email: input.email || user?.email, userId: user?.id });
 }
 
 export type PlaceOrderResponse =
@@ -43,7 +56,8 @@ export async function placeOrderAction(raw: unknown): Promise<PlaceOrderResponse
     return { ok: true, number: r.number, token: r.accessToken, next: { type: "done" } };
   } catch (err) {
     if (err instanceof z.ZodError) return { ok: false, error: "Please check the highlighted fields.", fieldErrors: fieldErrors(err) };
-    if (err instanceof OrderError || err instanceof PaymentGatewayError || err instanceof RateLimitError) return { ok: false, error: err.message };
+    if (err instanceof OrderError || err instanceof RateLimitError) return { ok: false, error: err.message };
+    if (err instanceof PaymentGatewayError) return { ok: false, error: "Online payment couldn't be started. Nothing was charged. Please try again, or choose cash on delivery." };
     console.error("[checkout]", err);
     return { ok: false, error: "We couldn't place your order. Nothing was charged. Please try again." };
   }
@@ -72,8 +86,20 @@ export async function verifyPaymentAction(raw: unknown): Promise<{ ok: true } | 
   return { ok: true };
 }
 
-export async function paymentFailedAction(razorpayOrderId: string, reason: string) {
-  await markRazorpayPaymentFailed(z.string().max(64).parse(razorpayOrderId), z.string().max(300).catch("Payment failed").parse(reason));
+/** Records a failed attempt shown in the Razorpay window. Only someone who can view the order may do this. */
+export async function paymentFailedAction(number: string, razorpayOrderId: string, reason: string) {
+  const n = z.string().max(20).safeParse(number);
+  const id = z.string().max(64).safeParse(razorpayOrderId);
+  if (!n.success || !id.success) return;
+  try {
+    await enforceRateLimit(`payfail:${await clientIp()}`, 30, 10 * 60);
+  } catch {
+    return;
+  }
+  const { canViewOrder } = await import("@/server/orders/access");
+  const order = await canViewOrder(n.data, await getCurrentUser());
+  if (!order || !order.payments.some((p) => p.providerOrderId === id.data)) return;
+  await markRazorpayPaymentFailed(id.data, z.string().max(300).catch("Payment failed").parse(reason));
 }
 
 /** Re-opens Razorpay for an unpaid order (same Razorpay order, so no duplicate charge). */
@@ -132,7 +158,7 @@ export async function requestReturnAction(number: string, raw: unknown): Promise
     const order = await canViewOrder(number, user);
     if (!order) return { ok: false, error: "Order not found." };
     const r = await requestReturn(order.id, raw, user?.id ?? null);
-    return { ok: true, message: `Request ${r.number} sent. We'll email you within 2 business days.` };
+    return { ok: true, message: `Request ${r.number} sent. We'll email you once it's reviewed.` };
   } catch (err) {
     if (err instanceof ReturnError || err instanceof RateLimitError) return { ok: false, error: err.message };
     if (err instanceof z.ZodError) return { ok: false, error: err.issues[0]?.message ?? "Please check the form." };

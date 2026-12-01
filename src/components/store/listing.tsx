@@ -125,7 +125,7 @@ export function CategoryChips({ items }: { items: { slug: string; name: string }
   return (
     <div className="scrollbar-none -mx-4 mb-6 flex gap-2 overflow-x-auto px-4">
       {items.map((c) => (
-        <Link key={c.slug} href={`/c/${c.slug}`} className="shrink-0 rounded-full border border-line px-4 py-2 text-sm text-muted transition hover:border-fg hover:text-fg">
+        <Link prefetch={false} key={c.slug} href={`/c/${c.slug}`} className="shrink-0 rounded-full border border-line px-4 py-2 text-sm text-muted transition hover:border-fg hover:text-fg">
           {c.name}
         </Link>
       ))}

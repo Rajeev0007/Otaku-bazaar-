@@ -61,8 +61,8 @@ export default async function SetupPage() {
           <Step title="Setup complete">
             <p>The store is ready. Manage everything from the admin panel.</p>
             <div className="mt-5 flex gap-3">
-              <Link href="/admin" className="inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg">Open admin</Link>
-              <Link href="/" className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-sm font-semibold">View store</Link>
+              <Link prefetch={false} href="/admin" className="inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg">Open admin</Link>
+              <Link prefetch={false} href="/" className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-sm font-semibold">View store</Link>
             </div>
           </Step>
         )}

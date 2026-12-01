@@ -4,6 +4,28 @@
 Everything else (email, Google sign-in, social links, business details, products, pages) is set up from the
 store's **admin panel** after it's live. No environment variables to type.
 
+## Go-live order (tick each one)
+
+| # | Step | Where | Time |
+|---|---|---|---|
+| 1 | Merge the launch PR on GitHub | GitHub → Pull requests → #9 → Merge | 1 min |
+| 2 | Import the project in Vercel (Framework = Next.js) | §1 below | 2 min |
+| 3 | Connect a Neon database, region Singapore | §2 | 3 min |
+| 4 | Add `AUTH_SECRET` (32+ random characters), then redeploy. **Never change it later.** | §3b | 2 min |
+| 5 | Copy the OWNER SETUP CODE from the build log and create the owner account | §3 | 2 min |
+| 6 | Turn on two-step sign-in for your account, then require it for staff | §3b | 3 min |
+| 7 | Integrations: Resend email (verify your domain in Resend), Razorpay **test** keys and webhook | §4, Take payments | 15 min |
+| 8 | Store settings: support email/phone, business details (legal name, address, GSTIN), grievance officer, social links | Admin → Store settings | 10 min |
+| 9 | Pages & policies: replace every `[placeholder]` in all 12 pages, with your accountant/lawyer | Admin → Pages & policies | 1–2 h |
+| 10 | Add your real products and photos (or load the demo catalog to test, then remove it) | Admin → Products | — |
+| 11 | Place a test order with Razorpay test mode and one with COD; cancel one and check the refund | Storefront | 10 min |
+| 12 | Optional: Shiprocket, Google sign-in (add the redirect URI shown in Integrations), GA4/Meta Pixel | Admin → Integrations / Settings | 15 min |
+| 13 | Download a backup and test a Neon restore once | Admin → Backup | 10 min |
+| 14 | Switch Razorpay to **live** keys after Razorpay activates your account; do one real ₹1–₹10 payment and refund it | Admin → Integrations | 5 min |
+| 15 | Add your domain; move Vercel to **Pro** (the Hobby plan is for non-commercial use) | Vercel → Domains / Billing | 10 min |
+
+The dashboard's **Launch setup** checklist tracks most of these and links to each screen. The business and legal side (GST, policies, trademarks) is in [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
+
 ---
 
 ## 1. Import the project (once)
@@ -34,6 +56,13 @@ The build creates all store tables and default content, and prints a line like:
 
 You're taken to **/admin**. The setup code stops working once the owner exists.
 Lost the code? Click **Generate a new code** on the setup page; it appears in Vercel → **Logs**.
+
+## 3b. Lock down the admin (5 minutes, strongly recommended)
+
+1. **AUTH_SECRET:** Vercel → Settings → Environment Variables → add `AUTH_SECRET` with 32+ random characters (for example from a password manager) → Redeploy. Do this before you paste any API keys in the admin, and never change it afterwards.
+2. **Two-step sign-in:** in the store, open **My account → Sign-in & security → Turn on two-step sign-in**, scan the QR code with Google Authenticator (or any authenticator app), and save the recovery codes somewhere safe.
+3. **Require it for staff:** Admin → Store settings → **Admin security** → tick *Require two-step sign-in for all staff* → Save.
+4. Optional: add `CRON_SECRET` (any random text) so only Vercel can run the daily clean-up job (`/api/cron/maintenance`, 3:00 AM IST).
 
 ## 4. Finish in the admin panel
 
@@ -77,12 +106,25 @@ Use **Duplicate** on an existing product to add similar items quickly.
 
 Admin → Store settings → **Appearance & anime themes**. Pick a default: Classic dark, Classic light, Shinobi Sunset (ninja orange, falling leaves), Cursed Energy (violet flames), Sakura Night (cherry blossoms), Neo Tokyo (neon rain) or Manga Ink (comic panels). Click **Preview** to see one before saving. You can also let shoppers choose their own theme from the palette button in the header, and switch the animated backgrounds on or off. All artwork is drawn in code (no character images), so it's safe to use commercially.
 
+### Your own live wallpaper
+
+Admin → Store settings → Appearance → **Live wallpaper**: upload a looping MP4/WebM video, a GIF or an image (up to 4 MB), or paste an https link to a bigger file. Set how dark it is, blur, which themes use it, and what phones show (video, a still image, or nothing). Add a still image so visitors on data saver or with animations off still see it. Only use art you made or are licensed to use commercially; official anime clips and most fan wallpapers aren't.
+
 ## Customer care, rewards and analytics
 
 - **Help page:** customers write to you from `/support` (also the round help button on every page). Messages arrive in Admin → **Support tickets**; your reply is emailed to them. Add common questions in Admin → **FAQs**.
 - **Gift cards:** Admin → **Gift cards** → issue a card. The code is shown once; if you enter the recipient's email it is sent to them.
 - **Reward points:** on by default (2 points per ₹100, 1 point = ₹1, use up to 20% of an order). Change or switch off in Store settings → Reward points.
 - **Analytics:** Admin → **Analytics** works without any setup. To also use Google Analytics or Meta Pixel, paste the GA4 measurement ID (`G-…`) and/or Pixel ID in Store settings → Analytics & ads. They only load for visitors who accept the cookie banner, which appears once an ID is set.
+
+## Grow and protect the store
+
+- **Abandoned-cart reminders:** Store settings → *Abandoned-cart reminders* → on. One email per cart, sent a few hours after the shopper leaves (you choose how many), only to people who agreed to emails, with an optional coupon and a one-click stop link. Results appear in Analytics.
+- **Blog:** Admin → **Blog** → New post. Write in Markdown, add a cover and images, publish now or schedule. Posts appear at `/blog`, in the sitemap and in the RSS feed (`/blog/rss.xml`). Tag a post with an anime slug (e.g. `naruto`) to show matching products under it.
+- **Site errors:** Admin → **Site errors** lists errors customers hit (server and browser), grouped, with personal data removed. Super Admins get an email when a new one appears.
+- **Backup:** Admin → **Backup** → *Download backup* once a month, and test a Neon restore once (steps on that page).
+- **International orders:** Store settings → *International orders*. Pick countries, a flat shipping rate and delivery times. Customers abroad pay online in rupees (no COD). First turn on **International payments** in your Razorpay dashboard. Stripe isn't used: Stripe only accepts Indian businesses by invitation.
+- **Load test:** see [LOAD-TEST.md](LOAD-TEST.md).
 
 ## Optional
 

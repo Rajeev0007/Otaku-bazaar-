@@ -30,3 +30,12 @@ describe("markdown renderer", () => {
     expect(out).not.toContain('href="//evil.com"');
   });
 });
+
+describe("markdown robustness", () => {
+  it("never hangs on lines that look like a table or image start", () => {
+    const t = Date.now();
+    const html = renderToStaticMarkup(createElement(Markdown, { source: "| not a table\n![broken](javascript:alert(1))\nplain" }));
+    expect(Date.now() - t).toBeLessThan(500);
+    expect(html).not.toContain("javascript:");
+  });
+});

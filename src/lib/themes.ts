@@ -56,3 +56,6 @@ if(t==="light")d.dataset.theme="light";else delete d.dataset.theme;
 if(t==="classic"||t==="light")delete d.dataset.anime;else d.dataset.anime=t;
 }catch(e){}})()`;
 }
+
+/** Applies the saved light/dark choice before first paint on every page (admin included). */
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("ob-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}`;

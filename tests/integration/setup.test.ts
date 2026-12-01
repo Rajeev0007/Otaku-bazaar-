@@ -70,7 +70,11 @@ describe("owner setup", () => {
       const code = String(log.mock.calls.flat().join("\n")).match(/OWNER SETUP CODE: ([A-Z0-9]{4}-[A-Z0-9]{4})/)![1]!;
       log.mockRestore();
       const stored = await db.setting.findUniqueOrThrow({ where: { key: "setup_code" } });
-      expect((stored.value as { hash: string }).hash).toBe(sha256(code));
+      expect((stored.value as { codes: { hash: string }[] }).codes.map((c) => c.hash)).toContain(sha256(code));
+      // Someone pressing "new code" must not invalidate the owner's code.
+      vi.spyOn(console, "log").mockImplementation(() => undefined);
+      expect(await fresh.issueSetupCode("runtime")).toBe(true);
+      vi.restoreAllMocks();
 
       const email = `owner-${Date.now()}@test.local`;
       await expect(fresh.claimOwner({ code: "WRNG-CODE", name: "Satyam Behera", email, password: "ownerpass1" })).rejects.toThrow(/wrong or expired/);

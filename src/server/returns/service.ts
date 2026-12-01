@@ -3,7 +3,7 @@ import { InventoryReason, type ReturnStatus } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { randomToken } from "@/server/security/crypto";
-import { processRefund } from "@/server/orders/service";
+import { lockOrder, processRefund } from "@/server/orders/service";
 
 export class ReturnError extends Error {}
 
@@ -37,7 +37,7 @@ export async function returnableItems(orderId: string): Promise<{ items: Returna
     if (!["DELIVERED", "RETURNED"].includes(o.status) || !deliveredAt) reason = "Returns open after delivery";
     else if (product && !product.returnable) reason = "This item can't be returned";
     else if (days <= 0) reason = "This item can't be returned";
-    else if (deadline && deadline < new Date()) reason = `Return window ended ${deadline.toLocaleDateString("en-IN")}`;
+    else if (deadline && deadline < new Date()) reason = `Return window ended ${deadline.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`;
     else if (left <= 0) reason = "Already returned or requested";
     return { orderItemId: i.id, name: i.productName, variantTitle: i.variantTitle, imageUrl: i.imageUrl, maxQty: reason ? 0 : left, unitRefund: Math.floor(i.total / i.quantity), deadline, reason };
   });
@@ -111,6 +111,11 @@ export async function updateReturn(
   let refundId: string | null = null;
   let storeCredit = 0;
   await db.$transaction(async (tx) => {
+    // Same lock order as cancel/payment (order row first), so refunds of two returns on one order serialise.
+    await lockOrder(tx, r.orderId);
+    // Claim the transition first: two admins (or a double click) can't both receive/refund the same return.
+    const claimed = await tx.returnRequest.updateMany({ where: { id: r.id, status: r.status }, data: { status: to, adminNote: opts.note || undefined, trackingNumber: opts.trackingNumber || undefined } });
+    if (claimed.count !== 1) throw new ReturnError("This return was just updated. Refresh the page and try again.");
     if (to === "RECEIVED") {
       for (const i of r.items) {
         await tx.orderItem.update({ where: { id: i.orderItemId }, data: { returnedQty: { increment: i.quantity } } });
@@ -127,23 +132,45 @@ export async function updateReturn(
     }
     if (to === "REFUNDED") {
       const amount = opts.refundAmount ?? (await suggestedRefund(r.id));
-      const captured = r.order.payments.find((p) => p.provider === "razorpay" && (p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED") && p.providerPaymentId);
-      if (amount <= 0) throw new ReturnError("Refund amount must be more than ₹0.");
+      if (!Number.isInteger(amount) || amount <= 0) throw new ReturnError("Refund amount must be more than ₹0.");
+      // Never refund more than the customer paid on this order, across every refund method.
+      const order = await tx.order.findUniqueOrThrow({ where: { id: r.orderId }, include: { payments: true } });
+      const paidTotal = order.grandTotal + order.giftCardTotal + order.loyaltyTotal;
+      const prior = await tx.refund.findMany({ where: { orderId: r.orderId, status: { not: "FAILED" } }, select: { amount: true, method: true } });
+      const refundedSoFar = prior.reduce((n, x) => n + x.amount, 0);
+      if (amount > paidTotal - refundedSoFar) throw new ReturnError(`That's more than is left to refund on this order (₹${(paidTotal - refundedSoFar) / 100}).`);
+
+      const captured = order.payments.find((p) => p.provider === "razorpay" && (p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED") && p.providerPaymentId);
       if (captured) {
         if (amount > captured.amount - captured.refundedAmount) throw new ReturnError("That's more than the amount left to refund on this payment.");
-        const ref = await tx.refund.create({ data: { orderId: r.orderId, paymentId: captured.id, returnId: r.id, amount, currency: r.order.currency, method: "original", status: "PENDING", reason: `Return ${r.number}`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
+        const ref = await tx.refund.create({ data: { orderId: r.orderId, paymentId: captured.id, returnId: r.id, amount, currency: order.currency, method: "original", status: "PENDING", reason: `Return ${r.number}`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
         refundId = ref.id;
-      } else if (r.order.paymentMethod === "giftcard") {
-        // Paid with gift card/points: refund as a new gift card (store credit).
-        await tx.refund.create({ data: { orderId: r.orderId, returnId: r.id, amount, currency: r.order.currency, method: "gift_card", status: "SUCCEEDED", reason: `Return ${r.number} (store credit)`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
-        storeCredit = amount;
+      } else if (order.paymentMethod === "giftcard") {
+        // Paid with gift card and/or points: the gift card share comes back as store credit, the points share as points.
+        const { addPoints } = await import("@/server/rewards/service");
+        const { getStoreSettings } = await import("@/server/settings");
+        const gcLeft = order.giftCardTotal - prior.filter((x) => x.method === "gift_card").reduce((n, x) => n + x.amount, 0);
+        const gcPart = Math.max(0, Math.min(amount, gcLeft));
+        const pointsPart = amount - gcPart;
+        if (gcPart > 0) {
+          await tx.refund.create({ data: { orderId: r.orderId, returnId: r.id, amount: gcPart, currency: order.currency, method: "gift_card", status: "SUCCEEDED", reason: `Return ${r.number} (store credit)`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
+          storeCredit = gcPart;
+        }
+        if (pointsPart > 0) {
+          if (!order.userId) throw new ReturnError("This order has no account to return reward points to.");
+          const pts = Math.floor(pointsPart / (await getStoreSettings()).loyalty.pointValue);
+          await tx.refund.create({ data: { orderId: r.orderId, returnId: r.id, amount: pointsPart, currency: order.currency, method: "points", status: "SUCCEEDED", reason: `Return ${r.number} (${pts} reward points)`, idempotencyKey: `return:${r.id}:points`, actorId: opts.actorId } });
+          if (pts > 0) await addPoints(tx, order.userId, pts, "RETURN_REFUND", r.orderId);
+        }
       } else {
         // Cash on delivery: the owner pays the customer by bank transfer/UPI and records it here.
-        await tx.refund.create({ data: { orderId: r.orderId, returnId: r.id, amount, currency: r.order.currency, method: "bank_transfer", status: "SUCCEEDED", reason: `Return ${r.number} (paid manually)`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
-        await tx.orderEvent.create({ data: { orderId: r.orderId, status: r.order.status, message: `Refund of ₹${amount / 100} sent by bank transfer/UPI for return ${r.number}` } });
+        await tx.refund.create({ data: { orderId: r.orderId, returnId: r.id, amount, currency: order.currency, method: "bank_transfer", status: "SUCCEEDED", reason: `Return ${r.number} (paid manually)`, idempotencyKey: `return:${r.id}`, actorId: opts.actorId } });
+        await tx.orderEvent.create({ data: { orderId: r.orderId, status: order.status, message: `Refund of ₹${amount / 100} sent by bank transfer/UPI for return ${r.number}` } });
       }
+      // Points earned on what was refunded are taken back.
+      const { clawbackOrderPoints } = await import("@/server/rewards/service");
+      await clawbackOrderPoints(tx, r.orderId, amount / Math.max(1, paidTotal));
     }
-    await tx.returnRequest.update({ where: { id: r.id }, data: { status: to, adminNote: opts.note || undefined, trackingNumber: opts.trackingNumber || undefined } });
   });
   if (storeCredit) {
     const { issueGiftCard } = await import("@/server/rewards/service");
@@ -159,11 +186,11 @@ export async function updateReturn(
 
 async function notify(returnId: string, what: string) {
   try {
-    const { sendEmail, emailLayout, button } = await import("@/server/email");
+    const { sendEmail, emailLayout, button, esc } = await import("@/server/email");
     const { appUrl } = await import("@/lib/utils");
     const r = await db.returnRequest.findUniqueOrThrow({ where: { id: returnId }, include: { order: { select: { email: true, number: true, userId: true } } } });
     const msgs: Record<string, string> = {
-      requested: "We've received your request and will review it within 2 business days.",
+      requested: "We've received your request and will review it soon. We'll email you with the next step.",
       approved: "Your request is approved. Please pack the item(s) with tags; we'll arrange a pickup or share return instructions.",
       rejected: `Unfortunately we couldn't approve this request.${r.adminNote ? ` Reason: ${r.adminNote}` : ""}`,
       pickup_scheduled: `A pickup has been scheduled${r.trackingNumber ? ` (tracking ${r.trackingNumber})` : ""}.`,
@@ -179,7 +206,7 @@ async function notify(returnId: string, what: string) {
       template: `return.${what}`,
       subject: `Return ${r.number} for order ${r.order.number}: ${what.replace("_", " ")}`,
       text: `${msgs[what] ?? ""} Order: ${link}`,
-      html: emailLayout(`Return ${r.number}`, `<p>${msgs[what] ?? ""}</p>${button(link, "View order")}`),
+      html: emailLayout(`Return ${r.number}`, `<p>${esc(msgs[what] ?? "")}</p>${button(link, "View order")}`),
     });
   } catch (err) {
     console.error("[returns] email failed", err);

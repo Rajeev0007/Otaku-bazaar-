@@ -8,13 +8,15 @@ const POSTAL_FORMATS: Record<string, RegExp> = { IN: /^[1-9][0-9]{5}$/ };
 
 /** Adds business days (Mon–Sat) to a date. Sundays are skipped, matching most Indian carriers. */
 export function addBusinessDays(from: Date, days: number): Date {
-  const d = new Date(from);
+  // Count days on the India calendar (servers run in UTC): shift to IST, step whole days, shift back.
+  const IST = 5.5 * 3_600_000;
+  const d = new Date(from.getTime() + IST);
   let added = 0;
   while (added < days) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0) added++;
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) added++;
   }
-  return d;
+  return new Date(d.getTime() - IST);
 }
 
 /**
@@ -24,6 +26,18 @@ export function addBusinessDays(from: Date, days: number): Date {
 export async function estimateDelivery(input: { country: string; postalCode: string; subtotal: number; now?: Date }): Promise<DeliveryEstimate> {
   const country = input.country.toUpperCase();
   const postal = input.postalCode.replace(/\s+/g, "");
+  if (country !== "IN") {
+    const intl = (await getStoreSettings()).international;
+    if (!intl.enabled || !intl.countries.includes(country)) return { ok: false, error: "Sorry, we don't ship to this country yet." };
+    if (!/^[A-Z0-9-]{2,11}$/i.test(postal)) return { ok: false, error: "Enter a valid postcode / ZIP." };
+    const now = input.now ?? new Date();
+    const free = intl.freeOver > 0 && input.subtotal >= intl.freeOver;
+    return {
+      ok: true,
+      cod: false,
+      options: [{ code: "international", name: "International shipping", cost: free ? 0 : intl.rate, currency: "INR", minDate: addBusinessDays(now, intl.minDays).toISOString(), maxDate: addBusinessDays(now, intl.maxDays).toISOString(), free }],
+    };
+  }
   const fmt = POSTAL_FORMATS[country];
   if (fmt && !fmt.test(postal)) return { ok: false, error: "Enter a valid 6-digit PIN code." };
 

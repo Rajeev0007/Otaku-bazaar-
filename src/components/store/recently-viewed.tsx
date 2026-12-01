@@ -29,7 +29,7 @@ export function RecentlyViewed({ title = "Recently viewed", excludeId }: { title
       ids = (JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]).filter((x) => x !== excludeId).slice(0, 12);
     } catch {}
     const ctrl = new AbortController();
-    fetch(`/api/products/recent?ids=${encodeURIComponent(ids.join(","))}`, { signal: ctrl.signal })
+    fetch(`/api/products/recent?ids=${encodeURIComponent(ids.join(","))}${excludeId ? `&exclude=${encodeURIComponent(excludeId)}` : ""}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : []))
       .then((list: ProductCardData[]) => setProducts(list.filter((p) => p.id !== excludeId)))
       .catch(() => undefined);

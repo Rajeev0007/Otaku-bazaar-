@@ -128,8 +128,10 @@ export function normalizeQuery(q: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
+    // Keep letters and digits in any script (ワンピース, नारुतो), drop punctuation.
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, " ")
     .replace(/\s+/g, " ")
+    .normalize("NFC")
     .trim()
     .slice(0, 80);
 }

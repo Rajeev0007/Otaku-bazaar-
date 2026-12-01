@@ -43,7 +43,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
   const product = await getProductBySlug(slug);
-  if (!product) notFound();
+  if (!product || product.variants.length === 0) notFound();
 
   const settings = await getStoreSettings();
   const user = await getCurrentUser();
@@ -126,7 +126,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <div className="lg:sticky lg:top-24 lg:self-start">
             <div className="flex items-start justify-between gap-4">
               {product.franchise ? (
-                <Link href={`/anime/${product.franchise.slug}`} className="eyebrow hover:text-fg">
+                <Link prefetch={false} href={`/anime/${product.franchise.slug}`} className="eyebrow hover:text-fg">
                   {product.franchise.name}
                 </Link>
               ) : (
@@ -169,7 +169,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 <ul className="mt-2 space-y-1 text-sm text-muted">
                   {product.bundleItems.map((b) => (
                     <li key={b.childId}>
-                      {b.quantity} × <Link href={`/p/${b.child.slug}`} className="hover:text-fg hover:underline">{b.child.name}</Link>
+                      {b.quantity} × <Link prefetch={false} href={`/p/${b.child.slug}`} className="hover:text-fg hover:underline">{b.child.name}</Link>
                     </li>
                   ))}
                 </ul>
@@ -204,7 +204,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 <div className="space-y-2 text-sm text-muted">
                   <p>Orders are dispatched within 1–2 business days. Use the delivery checker above for dates to your PIN code.</p>
                   <p>{product.returnable && returnDays > 0 ? `Return eligible items within ${returnDays} days of delivery.` : "This item can't be returned unless it arrives damaged or defective."}{" "}
-                    <Link href="/pages/returns-policy" className="text-accent hover:underline">Read the policy</Link>
+                    <Link prefetch={false} href="/pages/returns-policy" className="text-accent hover:underline">Read the policy</Link>
                   </p>
                 </div>
               </Accordion>
@@ -240,7 +240,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 <ul className="mt-6 space-y-2">
                   {breakdown.map((b) => (
                     <li key={b.rating}>
-                      <Link href={`?rstar=${rstar === b.rating ? "" : b.rating}&rsort=${rsort}#reviews`} scroll={false} className={cn("flex items-center gap-3 text-sm", rstar === b.rating ? "text-fg" : "text-muted hover:text-fg")}>
+                      <Link prefetch={false} href={`?rstar=${rstar === b.rating ? "" : b.rating}&rsort=${rsort}#reviews`} scroll={false} className={cn("flex items-center gap-3 text-sm", rstar === b.rating ? "text-fg" : "text-muted hover:text-fg")}>
                         <span className="w-6">{b.rating}★</span>
                         <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
                           <span className="block h-full rounded-full bg-gold" style={{ width: `${totalReviews ? (b.count / totalReviews) * 100 : 0}%` }} />
@@ -273,12 +273,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
               <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-muted">Sort:</span>
                 {Object.entries(REVIEW_SORTS).map(([k, label]) => (
-                  <Link key={k} href={`?rsort=${k}${rstar ? `&rstar=${rstar}` : ""}#reviews`} scroll={false} className={cn("rounded-full px-3 py-1.5", rsort === k ? "bg-fg text-bg" : "border border-line hover:border-fg")}>
+                  <Link prefetch={false} key={k} href={`?rsort=${k}${rstar ? `&rstar=${rstar}` : ""}#reviews`} scroll={false} className={cn("rounded-full px-3 py-1.5", rsort === k ? "bg-fg text-bg" : "border border-line hover:border-fg")}>
                     {label}
                   </Link>
                 ))}
                 {rstar && (
-                  <Link href={`?rsort=${rsort}#reviews`} scroll={false} className="ml-2 text-accent hover:underline">
+                  <Link prefetch={false} href={`?rsort=${rsort}#reviews`} scroll={false} className="ml-2 text-accent hover:underline">
                     Clear {rstar}★ filter
                   </Link>
                 )}
@@ -290,7 +290,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                   <div className="flex items-center justify-between gap-3">
                     <Rating value={r.rating} />
                     <time className="text-xs text-subtle" dateTime={r.createdAt.toISOString()}>
-                      {r.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      {r.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}
                     </time>
                   </div>
                   {r.title && <p className="mt-2 font-semibold">{r.title}</p>}
@@ -342,7 +342,7 @@ function Perk({ icon, title, body, href }: { icon: "truck" | "refresh" | "shield
       </span>
     </>
   );
-  return <li>{href ? <Link href={href} className="flex gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2">{inner}</Link> : <div className="flex gap-3 rounded-2xl bg-surface p-3">{inner}</div>}</li>;
+  return <li>{href ? <Link prefetch={false} href={href} className="flex gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2">{inner}</Link> : <div className="flex gap-3 rounded-2xl bg-surface p-3">{inner}</div>}</li>;
 }
 
 function Accordion({ title, children, defaultOpen, id }: { title: string; children: React.ReactNode; defaultOpen?: boolean; id?: string }) {

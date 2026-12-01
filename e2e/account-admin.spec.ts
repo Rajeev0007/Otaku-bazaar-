@@ -1,14 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
 
-const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "OtakuDemo123";
 const shot = (name: string) => ({ path: `test-results/screens/${name}.png` });
 
-async function login(page: import("@playwright/test").Page, email: string, next = "/account") {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
 
 test("guest cart survives sign-up; wishlist syncs to the account", async ({ page }) => {
   await page.goto("/c/stickers?instock=1");
@@ -53,11 +47,14 @@ test("wrong password shows a generic error", async ({ page }) => {
   await login(page, "customer@otakubazaar.test");
   await expect(page).toHaveURL(/\/account/);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/login/); // really signed out
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill("customer@otakubazaar.test");
   await page.getByLabel("Password", { exact: true }).fill("not-the-password1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+  await expect(page.getByText(/Incorrect email or password/)).toBeVisible();
 });
 
 test("customers and under-privileged staff cannot reach admin areas", async ({ page }) => {

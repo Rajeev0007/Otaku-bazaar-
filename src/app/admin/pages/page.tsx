@@ -21,19 +21,19 @@ export default async function PagesAdmin({ searchParams }: { searchParams: Promi
           <ul className="space-y-1 text-sm">
             {pages.map((p) => (
               <li key={p.id}>
-                <Link href={`/admin/pages?edit=${p.id}`} className={`block rounded-lg px-3 py-2 ${current?.id === p.id ? "bg-surface-3 font-medium" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
+                <Link prefetch={false} href={`/admin/pages?edit=${p.id}`} className={`block rounded-lg px-3 py-2 ${current?.id === p.id ? "bg-surface-3 font-medium" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
                   {p.title}
                   {/\[[^\]]+\]/.test(p.body) && <span className="ml-1.5 text-xs text-warning">●</span>}
                 </Link>
               </li>
             ))}
             <li>
-              <Link href="/admin/pages?edit=new" className="block rounded-lg px-3 py-2 text-accent hover:bg-surface-2">+ New page</Link>
+              <Link prefetch={false} href="/admin/pages?edit=new" className="block rounded-lg px-3 py-2 text-accent hover:bg-surface-2">+ New page</Link>
             </li>
           </ul>
           <p className="mt-3 px-3 text-xs text-muted"><span className="text-warning">●</span> has unfilled placeholders</p>
         </Card>
-        <Card title={current ? `Edit: ${current.title}` : "New page"} actions={current && <Link href={`/pages/${current.slug}`} target="_blank" className="text-xs text-muted hover:text-fg">View ↗</Link>}>
+        <Card title={current ? `Edit: ${current.title}` : "New page"} actions={current && <Link prefetch={false} href={`/pages/${current.slug}`} target="_blank" className="text-xs text-muted hover:text-fg">View ↗</Link>}>
           {placeholders.length > 0 && (
             <p className="mb-4 rounded-xl bg-warning/10 p-3 text-xs text-warning">
               {placeholders.length} placeholder{placeholders.length === 1 ? "" : "s"} to replace: {[...new Set(placeholders)].slice(0, 8).join(", ")}

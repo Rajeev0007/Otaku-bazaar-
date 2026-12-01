@@ -4,12 +4,15 @@ import { MobileTabBar } from "@/components/store/mobile-tab-bar";
 import { HelpWidget } from "@/components/store/help-widget";
 import { ConsentAndAnalytics } from "@/components/store/analytics";
 import { ThemeRuntime } from "@/components/store/theme-runtime";
+import { LiveBackground } from "@/components/store/live-background";
 import { themeBootScript } from "@/lib/themes";
 import { ShopperProvider } from "@/components/store/shopper-context";
 import { getShopperSummary } from "@/server/shopper";
 import { getStoreSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/auth/session";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { getSetupState } from "@/server/setup";
 
 // Every storefront page depends on the visitor (cart, session) and on setup state, so never prerender.
@@ -21,6 +24,14 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   if (setup.database !== "ok" || !setup.roles || !setup.owner) redirect("/setup");
 
   const [shopper, settings, user] = await Promise.all([getShopperSummary(), getStoreSettings(), getCurrentUser()]);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Cart reminders go out with normal traffic (at most every 15 min), after the page is sent.
+  if (settings.cartReminders.enabled) {
+    after(async () => {
+      const { maybeSendCartReminders } = await import("@/server/marketing/cart-reminders");
+      await maybeSendCartReminders();
+    });
+  }
 
   // Maintenance mode: staff can still browse to check the store.
   if (settings.maintenanceMode && !user?.isStaff) {
@@ -38,8 +49,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <ShopperProvider initial={shopper}>
       {/* Applies the store/shopper theme before the page paints. */}
-      <script dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
-      <ThemeRuntime defaultTheme={settings.appearance.theme} allowChoice={settings.appearance.shopperChoice} wallpapers={settings.appearance.wallpapers} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
+      {settings.appearance.background.enabled && <LiveBackground config={settings.appearance.background} />}
+      <ThemeRuntime
+        defaultTheme={settings.appearance.theme}
+        allowChoice={settings.appearance.shopperChoice}
+        wallpapers={settings.appearance.wallpapers && (!settings.appearance.background.enabled || settings.appearance.background.effects)}
+      />
       <Header />
       <main id="main" className="min-h-[60vh]">
         {children}
@@ -47,7 +63,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Footer />
       <MobileTabBar />
       <HelpWidget whatsapp={settings.support.whatsapp || settings.social.whatsapp || ""} />
-      <ConsentAndAnalytics ga4Id={settings.analytics.ga4Id} metaPixelId={settings.analytics.metaPixelId} />
+      <ConsentAndAnalytics ga4Id={settings.analytics.ga4Id} metaPixelId={settings.analytics.metaPixelId} nonce={nonce} />
     </ShopperProvider>
   );
 }

@@ -38,14 +38,14 @@ export async function sendEmail(email: Email): Promise<boolean> {
       template: email.template,
       recipient: email.to,
       subject: email.subject,
-      body: email.text,
+      body: redactSecrets(email.text),
     },
   });
 
   if (!key) {
     if (process.env.NODE_ENV === "production") {
       await db.notification.update({ where: { id: record.id }, data: { status: "SKIPPED", error: "Email not set up (Admin → Integrations)" } });
-      console.error(`[email] Email is not set up in Admin → Integrations; "${email.subject}" to ${email.to} was not sent`);
+      console.error(`[email] Email is not set up in Admin → Integrations; "${email.template}" to ${maskEmail(email.to)} was not sent`);
       return false;
     }
     console.info(`\n[email:dev] To: ${email.to}\nSubject: ${email.subject}\n${email.text}\n`);
@@ -74,4 +74,17 @@ export async function sendEmail(email: Email): Promise<boolean> {
     console.error("[email] send failed", message);
     return false;
   }
+}
+
+/** "asha@gmail.com" → "a***@gmail.com" for logs. */
+export function maskEmail(e: string) {
+  const [u, d] = e.split("@");
+  return d ? `${(u ?? "").slice(0, 1)}***@${d}` : "***";
+}
+
+/** The stored copy of an email must not contain working secrets (reset/verify/order links, gift card codes). */
+export function redactSecrets(text: string) {
+  return text
+    .replace(/([?&](?:t|token)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/\bOBGC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, "OBGC-****-****-****");
 }

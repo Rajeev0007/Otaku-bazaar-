@@ -12,11 +12,22 @@ export function RailScroller({ children, label, className }: { children: ReactNo
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setEdges({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 });
-    update();
+    // At most once per frame, and only re-render when an arrow actually appears/disappears.
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const start = el.scrollLeft < 8;
+      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+    };
+    const update = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
     el.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     return () => {
+      cancelAnimationFrame(frame);
       el.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };

@@ -34,7 +34,7 @@ export default async function NewsletterAdmin({ searchParams }: { searchParams: 
           <tr key={s.id}>
             <td className="px-4 py-2.5">{s.email}</td>
             <td className="px-4 py-2.5 text-xs text-muted">{s.source ?? "—"}</td>
-            <td className="px-4 py-2.5 text-xs text-muted">{s.createdAt.toLocaleDateString("en-IN")}</td>
+            <td className="px-4 py-2.5 text-xs text-muted">{s.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
             <td className="px-4 py-2.5 text-right"><ConfirmButton action={unsubscribeAction.bind(null, s.id)} label="Unsubscribe" confirmText={`Unsubscribe ${s.email}?`} /></td>
           </tr>
         ))}

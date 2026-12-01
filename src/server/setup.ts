@@ -2,7 +2,7 @@
 // in the Vercel build log (and Runtime Logs). This stops a stranger who finds a brand-new site from claiming it.
 import { randomInt } from "node:crypto";
 import { db } from "@/server/db";
-import { hashPassword, sha256, verifyPassword } from "@/server/security/crypto";
+import { hashPassword, safeEqual, sha256, verifyPassword } from "@/server/security/crypto";
 import { emailSchema, nameSchema, passwordSchema } from "@/lib/validation";
 import { z } from "zod";
 
@@ -21,10 +21,16 @@ export async function hasOwner(): Promise<boolean> {
 
 export type SetupState = { database: "missing" | "unreachable" | "no_tables" | "ok"; roles: boolean; owner: boolean };
 
+let setupDone = false;
+
 export async function getSetupState(): Promise<SetupState> {
+  // Once the store is set up it stays set up: skip the database check on every page view.
+  if (setupDone) return { database: "ok", roles: true, owner: true };
   try {
     const roles = await db.role.count();
-    return { database: "ok", roles: roles > 0, owner: roles > 0 && (await hasOwner()) };
+    const state: SetupState = { database: "ok", roles: roles > 0, owner: roles > 0 && (await hasOwner()) };
+    if (state.owner) setupDone = true;
+    return state;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     if (/does not exist/i.test(msg)) return { database: "no_tables", roles: false, owner: false };
@@ -37,11 +43,26 @@ function newCode() {
   return `${pick()}-${pick()}`;
 }
 
-/** Creates a fresh setup code (replacing any previous one) and prints it. No-op once an owner exists. */
+type StoredCode = { hash: string; expiresAt: string };
+const MAX_CODES = 5;
+
+/** Valid (unexpired) codes. Accepts the older single-code format too. */
+async function storedCodes(): Promise<StoredCode[]> {
+  const row = await db.setting.findUnique({ where: { key: "setup_code" } });
+  const v = row?.value as { hash?: string; expiresAt?: string; codes?: StoredCode[] } | undefined;
+  const list = v?.codes ?? (v?.hash && v.expiresAt ? [{ hash: v.hash, expiresAt: v.expiresAt }] : []);
+  return list.filter((c) => typeof c.hash === "string" && new Date(c.expiresAt) > new Date());
+}
+
+/**
+ * Creates a setup code and prints it. Earlier unexpired codes keep working (up to 5), so a stranger pressing
+ * "new code" can't invalidate the code the owner already has. No-op once an owner exists.
+ */
 export async function issueSetupCode(where: "build" | "runtime"): Promise<boolean> {
   if (await hasOwner()) return false;
   const code = newCode();
-  const value = { hash: sha256(code), expiresAt: new Date(Date.now() + CODE_TTL_HOURS * 3_600_000).toISOString() };
+  const codes = [...(await storedCodes()), { hash: sha256(code), expiresAt: new Date(Date.now() + CODE_TTL_HOURS * 3_600_000).toISOString() }].slice(-MAX_CODES);
+  const value = { codes };
   await db.setting.upsert({ where: { key: "setup_code" }, create: { key: "setup_code", value }, update: { value } });
   const line = "═".repeat(52);
   console.log(`\n${line}\n  OWNER SETUP CODE: ${code}\n  Open your site, then enter this code on the setup page.\n  Valid ${CODE_TTL_HOURS} hours. (${where})\n${line}\n`);
@@ -60,11 +81,11 @@ export class SetupError extends Error {}
 /** Creates (or promotes) the owner account. Runs in a transaction so two people can't both become owner. */
 export async function claimOwner(raw: unknown) {
   const input = claimInput.parse(raw);
-  const stored = await db.setting.findUnique({ where: { key: "setup_code" } });
-  const v = stored?.value as { hash?: string; expiresAt?: string } | undefined;
+  const codes = await storedCodes();
   const normalized = input.code.replace(/[^A-Z0-9]/g, "");
   const formatted = `${normalized.slice(0, 4)}-${normalized.slice(4, 8)}`;
-  if (!v?.hash || !v.expiresAt || new Date(v.expiresAt) < new Date() || sha256(formatted) !== v.hash) {
+  const given = sha256(formatted);
+  if (!codes.some((c) => safeEqual(c.hash, given))) {
     throw new SetupError("That setup code is wrong or expired. Use the latest code from the Vercel build log, or generate a new one below.");
   }
   return db.$transaction(async (tx) => {

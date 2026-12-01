@@ -1,0 +1,34 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const p = await ctx.newPage();
+const cdp = await ctx.newCDPSession(p);
+await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+await cdp.send("Performance.enable");
+await p.addInitScript(() => { window.__lt = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(e.duration))).observe({ type: "longtask", buffered: true }); });
+async function measure(url, label) {
+  let reqs = 0, rsc = 0;
+  const on = (r) => { reqs++; if (r.url().includes("_rsc=")) rsc++; };
+  p.on("request", on);
+  await p.goto(url, { waitUntil: "load" });
+  await p.mouse.wheel(0, 2500); await p.waitForTimeout(3000);
+  const m0 = (await cdp.send("Performance.getMetrics")).metrics.reduce((o, x) => ((o[x.name] = x.value), o), {});
+  await p.waitForTimeout(5000);
+  const m1 = (await cdp.send("Performance.getMetrics")).metrics.reduce((o, x) => ((o[x.name] = x.value), o), {});
+  const lt = await p.evaluate(() => window.__lt);
+  p.off("request", on);
+  console.log(JSON.stringify({ label, reqs, prefetches: rsc, longTasks: lt.length, longTaskMs: Math.round(lt.reduce((a, b) => a + b, 0)), idleCpuPct: Math.round(((m1.TaskDuration - m0.TaskDuration) / 5) * 100) }));
+}
+await measure("http://localhost:3000/", "home classic");
+await measure("http://localhost:3000/?theme=sakura", "home sakura");
+await measure("http://localhost:3000/shop", "shop");
+const prod = await p.evaluate(() => document.querySelector('a[href^="/p/"]')?.getAttribute("href"));
+await measure("http://localhost:3000" + prod, "product");
+await p.goto("http://localhost:3000/login?next=%2Fadmin"); await p.getByLabel("Email", { exact: true }).fill("admin@otakubazaar.test"); await p.getByLabel("Password", { exact: true }).fill("OtakuDemo123"); await p.getByRole("button", { name: "Sign in" }).click(); await p.waitForURL(/\/admin/);
+await measure("http://localhost:3000/admin", "admin dashboard");
+await measure("http://localhost:3000/admin/products", "admin products");
+await measure("http://localhost:3000/admin/orders", "admin orders");
+await p.screenshot({ path: "/projects/sandbox/shots/admin-nav.png" });
+await p.setViewportSize({ width: 1440, height: 900 }); await p.goto("http://localhost:3000/admin"); await p.waitForTimeout(800);
+await p.screenshot({ path: "/projects/sandbox/shots/admin-dash.png" });
+await b.close();

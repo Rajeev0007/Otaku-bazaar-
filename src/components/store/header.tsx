@@ -1,10 +1,10 @@
-import { getNavigation, productRail } from "@/server/catalog/queries";
+import { cachedRail, getNavigation } from "@/server/catalog/queries";
 import { getStoreSettings } from "@/server/settings";
 import { HeaderClient } from "@/components/store/header-client";
 import { AnnouncementBar } from "@/components/store/announcement-bar";
 
 export async function Header() {
-  const [nav, settings, trending] = await Promise.all([getNavigation(), getStoreSettings(), productRail("trending", 3)]);
+  const [nav, settings, trending] = await Promise.all([getNavigation(), getStoreSettings(), cachedRail("trending", 3)]);
   return (
     <>
       <AnnouncementBar items={settings.announcements} />

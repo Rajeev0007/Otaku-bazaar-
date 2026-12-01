@@ -8,6 +8,11 @@ import { appUrl } from "@/lib/utils";
 import { emailSchema, passwordSchema, registerSchema } from "@/lib/validation";
 
 export const SESSION_TTL_DAYS = 30;
+// Staff sessions expire sooner: 7 days at most, or after 24 hours without activity.
+const STAFF_SESSION_MAX_MS = 7 * 86_400_000;
+const STAFF_SESSION_IDLE_MS = 24 * 3_600_000;
+// Wrong passwords per account *from one IP* before that IP is paused for this account. Keyed per IP so a
+// stranger can't lock the real owner out by typing wrong passwords for their email.
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 
@@ -24,6 +29,10 @@ export class AuthError extends Error {
 export type SessionUser = Pick<User, "id" | "email" | "name" | "isStaff" | "emailVerifiedAt" | "avatarUrl" | "phone" | "marketingOptIn"> & {
   permissions: Set<string>;
   sessionId: string;
+  /** The account has two-step sign-in turned on. */
+  twoStep: boolean;
+  /** This session passed the two-step check (required for admin access when two-step is on). */
+  twoStepVerified: boolean;
 };
 
 // ── Registration & verification ──
@@ -110,43 +119,39 @@ export async function authenticate(rawEmail: string, password: string, ip: strin
   const email = emailSchema.parse(rawEmail);
   // Per-IP and per-account limits. Account lockout below adds brute-force protection per user.
   await enforceRateLimit(`login:ip:${ip}`, 30, 15 * 60);
-  await enforceRateLimit(`login:email:${email}`, 10, 15 * 60);
+  // Per-account ceiling across all IPs (slows distributed guessing without letting one attacker lock the owner out).
+  await enforceRateLimit(`login:email:${email}`, 100, 15 * 60);
 
-  const user = await db.user.findUnique({ where: { email } });
-  if (!user || !user.passwordHash) {
-    await verifyPassword(password, await getDummyHash());
-    throw new AuthError(user ? "This account uses Google sign-in. Continue with Google instead." : "Incorrect email or password.");
-  }
-  if (user.lockedUntil && user.lockedUntil > new Date()) {
+  const failKey = `login:fail:${email}:${ip}`;
+  const fails = await db.rateLimit.findUnique({ where: { key: failKey } });
+  if (fails && fails.resetAt > new Date() && fails.count >= MAX_FAILED_LOGINS) {
     throw new AuthError("Too many failed attempts. Try again in a few minutes or reset your password.", "LOCKED");
   }
-  const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) {
-    const failed = user.failedLogins + 1;
-    await db.user.update({
-      where: { id: user.id },
-      data: {
-        failedLogins: failed >= MAX_FAILED_LOGINS ? 0 : failed,
-        lockedUntil: failed >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : user.lockedUntil,
-      },
-    });
-    throw new AuthError("Incorrect email or password.");
+  const user = await db.user.findUnique({ where: { email } });
+  // Same message whether the account doesn't exist, uses Google only, or the password is wrong.
+  const valid = user?.passwordHash ? await verifyPassword(password, user.passwordHash) : (await verifyPassword(password, await getDummyHash()), false);
+  if (!user || !valid) {
+    const { rateLimit } = await import("@/server/security/rate-limit");
+    await rateLimit(failKey, MAX_FAILED_LOGINS, LOCK_MINUTES * 60);
+    if (user) await db.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } } }).catch(() => undefined);
+    throw new AuthError("Incorrect email or password. If you signed up with Google, use “Continue with Google”.");
   }
   if (user.status === "SUSPENDED" || user.status === "BANNED" || user.status === "DELETED") {
     throw new AuthError("This account is not active. Please contact support.", "SUSPENDED");
   }
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
   await resetRateLimit(`login:email:${email}`);
+  await resetRateLimit(failKey);
   return user;
 }
 
 // ── Sessions ──
 
-export async function createSessionRecord(userId: string, meta: { ip?: string; userAgent?: string } = {}) {
+export async function createSessionRecord(userId: string, meta: { ip?: string; userAgent?: string; twoStep?: boolean } = {}) {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86_400_000);
   await db.session.create({
-    data: { userId, tokenHash: sha256(token), expiresAt, ip: meta.ip?.slice(0, 64), userAgent: meta.userAgent?.slice(0, 300) },
+    data: { userId, tokenHash: sha256(token), expiresAt, ip: meta.ip?.slice(0, 64), userAgent: meta.userAgent?.slice(0, 300), twoStepAt: meta.twoStep ? new Date() : null },
   });
   return { token, expiresAt };
 }
@@ -164,6 +169,10 @@ export async function getUserBySessionToken(token: string | undefined): Promise<
   if (!session || session.expiresAt < new Date()) return null;
   const u = session.user;
   if (u.status !== "ACTIVE") return null;
+  if (u.isStaff && (Date.now() - session.createdAt.getTime() > STAFF_SESSION_MAX_MS || Date.now() - session.lastSeenAt.getTime() > STAFF_SESSION_IDLE_MS)) {
+    await db.session.delete({ where: { id: session.id } }).catch(() => undefined);
+    return null;
+  }
 
   // Refresh activity at most hourly to avoid a write per request.
   if (Date.now() - session.lastSeenAt.getTime() > 3_600_000) {
@@ -184,6 +193,8 @@ export async function getUserBySessionToken(token: string | undefined): Promise<
     marketingOptIn: u.marketingOptIn,
     permissions,
     sessionId: session.id,
+    twoStep: !!u.totpEnabledAt,
+    twoStepVerified: !!u.totpEnabledAt && !!session.twoStepAt,
   };
 }
 
@@ -260,6 +271,17 @@ export async function findOrCreateOAuthUser(input: {
   if (existing) {
     // Only auto-link when the provider has verified the email; otherwise someone could claim another user's account.
     if (!input.emailVerified) throw new AuthError("Please verify your email with Google first.");
+    if (existing.status !== "ACTIVE") throw new AuthError("This account is not active. Please contact support.", "SUSPENDED");
+    if (!existing.emailVerifiedAt) {
+      // Nobody ever proved they own this inbox, so the password and sessions on the account may belong to
+      // someone who registered with the victim's email in advance. Google just proved ownership: wipe them.
+      await db.$transaction([
+        db.session.deleteMany({ where: { userId: existing.id } }),
+        db.verificationToken.deleteMany({ where: { userId: existing.id } }),
+        db.oAuthAccount.deleteMany({ where: { userId: existing.id } }),
+        db.user.update({ where: { id: existing.id }, data: { passwordHash: null, failedLogins: 0, lockedUntil: null } }),
+      ]);
+    }
     await db.oAuthAccount.create({ data: { userId: existing.id, provider: input.provider, providerAccountId: input.providerAccountId } });
     return db.user.update({
       where: { id: existing.id },

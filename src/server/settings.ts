@@ -1,7 +1,15 @@
 import { cache } from "react";
 import { z } from "zod";
 import { db } from "@/server/db";
+import { clearMemo, memo } from "@/server/memo";
 import { THEME_IDS } from "@/lib/themes";
+import { isSafeLink } from "@/lib/utils";
+
+// Admin-entered links: only same-site paths or https:// URLs survive (no javascript:, data:, //host).
+// Unsafe values are dropped rather than failing the whole settings object; saveSettingsAction reports them.
+const link = (fallback = "") => z.string().max(500).default(fallback).transform((v) => (v === "" || isSafeLink(v.trim()) ? v.trim() : fallback));
+// Social fields accept a handle/number or an https URL; anything else with a scheme is dropped.
+const social = () => z.string().max(200).default("").transform((v) => (/^[a-z][a-z0-9+.-]*:/i.test(v.trim()) && !/^https:\/\//i.test(v.trim()) ? "" : v.trim()));
 
 // Store-wide settings live in the Setting table under the "store" key and are editable in admin.
 // Defaults keep the store usable before anything is configured.
@@ -9,7 +17,7 @@ import { THEME_IDS } from "@/lib/themes";
 export const storeSettingsSchema = z.object({
   name: z.string().default("The Otaku Bazaar"),
   tagline: z.string().default("Premium anime merchandise for fans and collectors"),
-  logoUrl: z.string().default("/img/logo.png"),
+  logoUrl: link("/img/logo.png"),
   baseCurrency: z.string().length(3).default("INR"),
   locale: z.string().default("en-IN"),
   defaultMarket: z.string().default("IN"),
@@ -29,22 +37,23 @@ export const storeSettingsSchema = z.object({
       maxRedeemPercent: z.number().int().min(0).max(100).default(20),
       signupBonus: z.number().int().min(0).default(0),
     })
-    .default({}),
+    .prefault({}),
   analytics: z
     .object({
       ga4Id: z.string().default(""),
       metaPixelId: z.string().default(""),
     })
-    .default({}),
+    .prefault({}),
   cod: z
     .object({
       enabled: z.boolean().default(true),
       maxOrder: z.number().int().nonnegative().default(500_000), // ₹5,000
       fee: z.number().int().nonnegative().default(0),
     })
-    .default({}),
+    .prefault({}),
   announcements: z
-    .array(z.object({ text: z.string(), href: z.string().optional() }))
+    .array(z.object({ text: z.string().max(200), href: link().optional() }))
+    .max(10)
     .default([
       { text: "Free shipping on orders over ₹999", href: "/shop" },
       { text: "New drop: Jujutsu Kaisen limited hoodies", href: "/anime/jujutsu-kaisen" },
@@ -57,21 +66,21 @@ export const storeSettingsSchema = z.object({
       whatsapp: z.string().default(""),
       hours: z.string().default("Mon–Sat, 10:00–19:00 IST"),
     })
-    .default({}),
+    .prefault({}),
   social: z
     .object({
-      instagram: z.string().default(""),
-      facebook: z.string().default(""),
-      youtube: z.string().default(""),
-      x: z.string().default(""),
-      threads: z.string().default(""),
-      discord: z.string().default(""),
-      telegram: z.string().default(""),
-      whatsapp: z.string().default(""),
-      pinterest: z.string().default(""),
-      linkedin: z.string().default(""),
+      instagram: social(),
+      facebook: social(),
+      youtube: social(),
+      x: social(),
+      threads: social(),
+      discord: social(),
+      telegram: social(),
+      whatsapp: social(),
+      pinterest: social(),
+      linkedin: social(),
     })
-    .default({}),
+    .prefault({}),
   // Business identity. India's Consumer Protection (E-Commerce) Rules require the legal name, address,
   // customer care contact and a grievance officer to be displayed on the platform.
   business: z
@@ -82,7 +91,7 @@ export const storeSettingsSchema = z.object({
       gstin: z.string().default(""),
       cin: z.string().default(""),
     })
-    .default({}),
+    .prefault({}),
   grievanceOfficer: z
     .object({
       name: z.string().default(""),
@@ -90,29 +99,80 @@ export const storeSettingsSchema = z.object({
       email: z.string().default(""),
       phone: z.string().default(""),
     })
-    .default({}),
+    .prefault({}),
   appearance: z
     .object({
       theme: z.enum(THEME_IDS).default("classic"),
       shopperChoice: z.boolean().default(true), // shoppers can pick their own theme from the header
       wallpapers: z.boolean().default(true), // animated backgrounds on anime themes
+      // Owner's own "live wallpaper": a looping video, GIF or image behind the whole storefront.
+      background: z
+        .object({
+          enabled: z.boolean().default(false),
+          url: link(),
+          kind: z.enum(["video", "image"]).default("image"),
+          posterUrl: link(), // still image for phones/data saver/reduced motion and while the video loads
+          dim: z.number().int().min(0).max(90).default(55), // % darkening so text stays readable
+          blur: z.number().int().min(0).max(20).default(0),
+          themes: z.array(z.enum(THEME_IDS)).max(20).default([]), // empty = every theme
+          mobile: z.enum(["video", "poster", "off"]).default("video"),
+          effects: z.boolean().default(true), // keep the theme's particles (leaves, petals…) on top
+        })
+        .prefault({}),
     })
-    .default({}),
+    .prefault({}),
+  // International orders: paid online only (Razorpay international cards / PayPal), shipped at a flat rate.
+  international: z
+    .object({
+      enabled: z.boolean().default(false),
+      countries: z.array(z.string().length(2)).max(60).default([]),
+      rate: z.number().int().min(0).max(10_000_000).default(149_900), // paise per order
+      freeOver: z.number().int().min(0).max(100_000_000).default(0), // 0 = never free
+      minDays: z.number().int().min(1).max(90).default(7),
+      maxDays: z.number().int().min(1).max(120).default(21),
+      note: z.string().max(300).default("Import duties and taxes, if any, are charged by your country's customs on delivery."),
+    })
+    .prefault({}),
+  // One reminder email for carts left without checking out (only to shoppers who opted in to emails).
+  cartReminders: z
+    .object({
+      enabled: z.boolean().default(false),
+      delayHours: z.number().int().min(1).max(72).default(4),
+      couponCode: z.string().trim().toUpperCase().max(40).default(""), // optional nudge, e.g. COMEBACK5
+    })
+    .prefault({}),
+  security: z
+    .object({
+      // Every staff account must use an authenticator app before it can open the admin.
+      requireStaffTwoStep: z.boolean().default(false),
+    })
+    .prefault({}),
   maintenanceMode: z.boolean().default(false),
   maintenanceMessage: z.string().default("We're upgrading the store. Back shortly."),
 });
 
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
 
-export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
-  const row = await db.setting.findUnique({ where: { key: "store" } }).catch(() => null);
-  const parsed = storeSettingsSchema.safeParse(row?.value ?? {});
-  return parsed.success ? parsed.data : storeSettingsSchema.parse({});
-});
+export const getStoreSettings = cache(
+  (): Promise<StoreSettings> =>
+    memo("settings:store", 30_000, async () => {
+      const row = await db.setting.findUnique({ where: { key: "store" } }).catch(() => null);
+      const parsed = storeSettingsSchema.safeParse(row?.value ?? {});
+      return parsed.success ? parsed.data : storeSettingsSchema.parse({});
+    }),
+);
 
 export async function updateStoreSettings(patch: Partial<StoreSettings>) {
   const current = await getStoreSettings();
-  const value = storeSettingsSchema.parse({ ...current, ...patch });
+  const value = storeSettingsSchema.parse(deepMerge(current, patch));
   await db.setting.upsert({ where: { key: "store" }, create: { key: "store", value }, update: { value } });
+  clearMemo("settings:");
   return value;
+}
+
+function deepMerge(base: unknown, patch: unknown): unknown {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch) || !base || typeof base !== "object" || Array.isArray(base)) return patch === undefined ? base : patch;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) out[k] = deepMerge(out[k], v);
+  return out;
 }

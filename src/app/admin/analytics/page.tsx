@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/server/auth/session";
 import { formatMoney } from "@/lib/money";
 import { Card, PageHeader, Stat, Table } from "@/components/admin/ui";
-import { abandonedCarts, couponUsage, dailySales, funnel, mostViewed, periodStart, repeatCustomers, salesSummary, searches, topProducts, trafficSources } from "@/server/analytics/reports";
+import { abandonedCarts, cartRecovery, couponUsage, dailySales, funnel, mostViewed, periodStart, repeatCustomers, salesSummary, searches, topProducts, trafficSources } from "@/server/analytics/reports";
 
 const RANGES = [7, 30, 90] as const;
 const inr = (p: number) => formatMoney(p, "INR");
@@ -14,7 +14,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const days = (RANGES as readonly number[]).includes(raw) ? raw : 30;
   const since = periodStart(days);
 
-  const [summary, daily, steps, sellers, viewed, search, coupons, sources, repeat, carts] = await Promise.all([
+  const [summary, daily, steps, sellers, viewed, search, coupons, sources, repeat, carts, recovery] = await Promise.all([
     salesSummary(since),
     dailySales(days),
     funnel(since),
@@ -25,6 +25,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     trafficSources(since),
     repeatCustomers(since),
     abandonedCarts(since),
+    cartRecovery(since),
   ]);
 
   return (
@@ -35,7 +36,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         actions={
           <div className="flex rounded-full border border-line p-1 text-sm">
             {RANGES.map((d) => (
-              <Link key={d} href={`/admin/analytics?days=${d}`} className={`rounded-full px-3 py-1.5 ${d === days ? "bg-fg font-semibold text-bg" : "text-muted hover:text-fg"}`} aria-current={d === days ? "page" : undefined}>
+              <Link prefetch={false} key={d} href={`/admin/analytics?days=${d}`} className={`rounded-full px-3 py-1.5 ${d === days ? "bg-fg font-semibold text-bg" : "text-muted hover:text-fg"}`} aria-current={d === days ? "page" : undefined}>
                 {d} days
               </Link>
             ))}
@@ -52,6 +53,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Stat label="Gift cards redeemed" value={inr(summary.giftCards)} />
         <Stat label="Points redeemed" value={inr(summary.points)} />
         <Stat label="Abandoned carts" value={carts.count} hint="Idle for over an hour" tone={carts.count ? "warning" : undefined} />
+        <Stat label="Cart reminders" value={`${recovery.recovered} / ${recovery.sent}`} hint={recovery.sent ? `orders from reminders · ${inr(recovery.revenue)}` : "Turn on in Store settings"} />
       </div>
 
       <Card title="Sales by day" className="mt-6">
@@ -96,7 +98,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <Table head={["Product", "Units", "Sales"]} empty={!sellers.length ? <Empty>No orders in this period.</Empty> : undefined}>
             {sellers.map((p) => (
               <tr key={(p.productId ?? "") + p.name}>
-                <td className="px-4 py-2.5">{p.productId ? <Link href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link> : p.name}</td>
+                <td className="px-4 py-2.5">{p.productId ? <Link prefetch={false} href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link> : p.name}</td>
                 <td className="px-4 py-2.5 tabular-nums">{p.units}</td>
                 <td className="px-4 py-2.5 tabular-nums">{inr(p.revenue)}</td>
               </tr>
@@ -108,7 +110,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <Table head={["Product", "Views", "Add to cart"]} empty={!viewed.length ? <Empty>No product views recorded yet.</Empty> : undefined}>
             {viewed.map((p) => (
               <tr key={p.productId}>
-                <td className="px-4 py-2.5"><Link href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link></td>
+                <td className="px-4 py-2.5"><Link prefetch={false} href={`/admin/products/${p.productId}`} className="hover:underline">{p.name}</Link></td>
                 <td className="px-4 py-2.5 tabular-nums">{p.views}</td>
                 <td className="px-4 py-2.5 tabular-nums">{p.addToCarts} <span className="text-xs text-muted">({pct(p.addToCarts, p.views)})</span></td>
               </tr>

@@ -38,7 +38,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="flex gap-2">
           {user.isStaff && (
-            <Link href="/admin" className="flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-2">
+            <Link prefetch={false} href="/admin" className="flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-2">
               <Icon name="settings" size={16} /> Admin
             </Link>
           )}
@@ -52,11 +52,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         {!user.emailVerifiedAt && <ResendVerification email={user.email} />}
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Tile href="/wishlist" icon="heart" title="Wishlist" body={`${wishlistCount} saved item${wishlistCount === 1 ? "" : "s"}`} />
         <Tile href="/cart" icon="bag" title="Cart" body="Review saved items" />
         <Tile href="/account/orders" icon="package" title="Orders" body={`${orderCount} order${orderCount === 1 ? "" : "s"}`} />
         <Tile href="/account/support" icon="mail" title="Help & support" body="Your messages with us" />
+        <Tile href="/account/security" icon="shield" title="Sign-in & security" body={user.twoStep ? "Two-step sign-in is on" : "Turn on two-step sign-in"} />
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -68,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-6">
           <h2 className="text-lg font-semibold">{hasPassword ? "Change password" : "Set a password"}</h2>
           <p className="mb-5 mt-1 text-sm text-muted">{hasPassword ? "Changing your password signs out your other devices." : "You sign in with Google. Use “Forgot password” on the sign-in page to add a password."}</p>
-          {hasPassword ? <ChangePasswordForm /> : <Link href="/forgot-password" className="text-sm font-semibold text-accent hover:underline">Set a password by email</Link>}
+          {hasPassword ? <ChangePasswordForm /> : <Link prefetch={false} href="/forgot-password" className="text-sm font-semibold text-accent hover:underline">Set a password by email</Link>}
         </section>
         {settings.loyalty.enabled && (
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-6">
@@ -79,7 +80,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <ul className="mt-4 divide-y divide-line text-sm">
                 {pointHistory.map((p) => (
                   <li key={p.id} className="flex justify-between py-2">
-                    <span className="text-muted">{({ PURCHASE: "Order delivered", REDEEM: "Used on order", REDEEM_REFUND: "Returned (order cancelled)", SIGNUP_BONUS: "Welcome bonus", ADJUSTMENT: "Adjustment" } as Record<string, string>)[p.reason] ?? p.reason} · {p.createdAt.toLocaleDateString("en-IN")}</span>
+                    <span className="text-muted">{({ PURCHASE: "Order delivered", REDEEM: "Used on order", REDEEM_REFUND: "Returned (order cancelled)", SIGNUP_BONUS: "Welcome bonus", ADJUSTMENT: "Adjustment" } as Record<string, string>)[p.reason] ?? p.reason} · {p.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     <span className={p.points > 0 ? "font-medium text-success" : "font-medium"}>{p.points > 0 ? "+" : ""}{p.points}</span>
                   </li>
                 ))}
@@ -105,7 +106,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <li key={s.id} className="flex items-center justify-between gap-4 py-3">
                 <span className="min-w-0 truncate">{describeAgent(s.userAgent)}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {s.id === user.sessionId ? <span className="font-semibold text-success">This device</span> : `Active ${s.lastSeenAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
+                  {s.id === user.sessionId ? <span className="font-semibold text-success">This device</span> : `Active ${s.lastSeenAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}`}
                 </span>
               </li>
             ))}
@@ -147,7 +148,7 @@ function Tile({ href, icon, title, body }: { href?: string; icon: IconName; titl
     </>
   );
   return href ? (
-    <Link href={href} className="flex items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 transition hover:border-line-strong">
+    <Link prefetch={false} href={href} className="flex items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 transition hover:border-line-strong">
       {inner}
     </Link>
   ) : (

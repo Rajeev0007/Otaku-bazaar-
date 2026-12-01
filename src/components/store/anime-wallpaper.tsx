@@ -21,7 +21,10 @@ export function AnimeWallpaper({ kind, enabled = true }: { kind: Wallpaper; enab
     if (!ctx) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const phone = window.matchMedia("(max-width: 767px)").matches;
+    // Soft shapes don't need retina resolution; phones draw at 1× and 30 fps to save battery and keep scrolling smooth.
+    const dpr = phone ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const frameMs = phone ? 1000 / 30 : 1000 / 45;
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -146,10 +149,11 @@ export function AnimeWallpaper({ kind, enabled = true }: { kind: Wallpaper; enab
     };
 
     const loop = (t: number) => {
-      const dt = Math.min(0.05, (t - last) / 1000);
+      raf = requestAnimationFrame(loop);
+      if (t - last < frameMs) return;
+      const dt = Math.min(0.08, (t - last) / 1000);
       last = t;
       draw(dt);
-      raf = requestAnimationFrame(loop);
     };
 
     const onVis = () => {
@@ -163,11 +167,18 @@ export function AnimeWallpaper({ kind, enabled = true }: { kind: Wallpaper; enab
     resize();
     if (reduce) draw(0);
     else raf = requestAnimationFrame(loop);
-    window.addEventListener("resize", resize);
+    // Mobile browsers fire resize while the address bar shows/hides during scroll: only redo the canvas on real size changes.
+    let w0 = window.innerWidth;
+    const onResize = () => {
+      if (Math.abs(window.innerWidth - w0) < 2 && Math.abs(window.innerHeight - h) < 120) return;
+      w0 = window.innerWidth;
+      resize();
+    };
+    window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVis);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVis);
       ctx.clearRect(0, 0, w, h);
     };

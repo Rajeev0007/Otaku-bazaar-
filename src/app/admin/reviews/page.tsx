@@ -31,7 +31,7 @@ export default async function ReviewsAdmin({ searchParams }: { searchParams: Pro
 
 function Tab({ href, active, label }: { href: string; active: boolean; label: string }) {
   return (
-    <Link href={href} className={`rounded-full px-3 py-1.5 text-sm ${active ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+    <Link prefetch={false} href={href} className={`rounded-full px-3 py-1.5 text-sm ${active ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
       {label}
     </Link>
   );
@@ -51,11 +51,11 @@ async function ReviewList({ status }: { status: ModerationStatus }) {
                 <span className="text-subtle">{"★".repeat(5 - r.rating)}</span> · <b>{r.authorName}</b>
                 {r.isVerified && <span className="ml-1.5 text-xs text-success">verified purchase</span>}
                 <span className="text-muted"> on </span>
-                <Link href={`/p/${r.product.slug}`} className="hover:underline">{r.product.name}</Link>
+                <Link prefetch={false} href={`/p/${r.product.slug}`} className="hover:underline">{r.product.name}</Link>
               </p>
               {r.title && <p className="mt-2 font-semibold">{r.title}</p>}
               <p className="mt-1 text-sm text-muted">{r.body}</p>
-              <p className="mt-2 text-xs text-subtle">{r.createdAt.toLocaleString("en-IN")} {r.reportCount > 0 && <span className="text-danger">· reported {r.reportCount}×</span>}</p>
+              <p className="mt-2 text-xs text-subtle">{r.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} {r.reportCount > 0 && <span className="text-danger">· reported {r.reportCount}×</span>}</p>
             </div>
             <div className="flex shrink-0 gap-2">
               {r.status !== "APPROVED" && <ActionButton action={moderateReviewAction.bind(null, r.id, "APPROVED")} className="rounded-full bg-success/15 px-3 py-1.5 text-xs font-medium text-success">Approve</ActionButton>}
@@ -77,7 +77,7 @@ async function QuestionList() {
       {qs.map((q) => (
         <Card key={q.id}>
           <p className="text-xs text-muted">
-            <Link href={`/p/${q.product.slug}`} className="hover:underline">{q.product.name}</Link> · {q.user?.email ?? "customer"} · {q.createdAt.toLocaleDateString("en-IN")}
+            <Link prefetch={false} href={`/p/${q.product.slug}`} className="hover:underline">{q.product.name}</Link> · {q.user?.email ?? "customer"} · {q.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
           </p>
           <p className="mt-1 font-medium">{q.question}</p>
           <SimpleForm action={answerQuestionAction.bind(null, q.id)} submitLabel="Publish answer" className="mt-3 space-y-2">

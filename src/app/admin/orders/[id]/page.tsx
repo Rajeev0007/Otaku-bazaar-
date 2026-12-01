@@ -1,3 +1,4 @@
+import { COUNTRIES } from "@/lib/checkout";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff, can } from "@/server/auth/session";
@@ -32,12 +33,12 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     <>
       <PageHeader
         title={`Order ${o.number}`}
-        description={`${ORDER_STATUS_LABEL[o.status]} · ${o.paymentMethod === "cod" ? "Cash on delivery" : "Online"} (${o.paymentStatus.toLowerCase()}) · ${o.createdAt.toLocaleString("en-IN")}`}
+        description={`${ORDER_STATUS_LABEL[o.status]} · ${o.paymentMethod === "cod" ? "Cash on delivery" : "Online"} (${o.paymentStatus.toLowerCase()}) · ${o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`}
         back={{ href: "/admin/orders", label: "Orders" }}
         actions={
           <>
-            <Link href={`/admin/orders/${o.id}/print?kind=packing`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Packing slip</Link>
-            <Link href={`/admin/orders/${o.id}/print?kind=invoice`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
+            <Link prefetch={false} href={`/admin/orders/${o.id}/print?kind=packing`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Packing slip</Link>
+            <Link prefetch={false} href={`/admin/orders/${o.id}/print?kind=invoice`} target="_blank" className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
           </>
         }
       />
@@ -93,7 +94,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 <li key={e.id}>
                   <p className="font-medium">{ORDER_STATUS_LABEL[e.status]} {!e.isPublic && <span className="ml-1 rounded bg-surface-3 px-1.5 text-[0.65rem] text-muted">internal</span>}</p>
                   {e.message && <p className={e.message.startsWith("⚠") ? "text-warning" : "text-muted"}>{e.message}</p>}
-                  <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN")}</p>
+                  <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
                 </li>
               ))}
             </ol>
@@ -108,16 +109,16 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
         <div className="space-y-6">
           <Card title="Customer">
-            <p className="text-sm">{a.fullName}{o.user && <Link href={`/admin/customers/${o.user.id}`} className="ml-2 text-xs text-accent hover:underline">profile</Link>}</p>
+            <p className="text-sm">{a.fullName}{o.user && <Link prefetch={false} href={`/admin/customers/${o.user.id}`} className="ml-2 text-xs text-accent hover:underline">profile</Link>}</p>
             <p className="text-sm text-muted">{o.email}<br />{o.phone}</p>
             <p className="mt-3 text-sm font-medium">Ship to</p>
-            <p className="text-sm text-muted">{[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.postalCode}<br />{a.phone}{a.instructions && <><br />“{a.instructions}”</>}</p>
+            <p className="text-sm text-muted">{[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.postalCode}{a.country && a.country !== "IN" && <>, <b>{COUNTRIES[a.country] ?? a.country}</b></>}<br />{a.phone}{a.instructions && <><br />“{a.instructions}”</>}</p>
           </Card>
           {s && (
             <Card title="Shipment">
               <p className="text-sm">{s.carrier} · <b>{s.trackingNumber}</b></p>
               {s.trackingUrl && <a href={s.trackingUrl} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Open tracking ↗</a>}
-              <p className="text-xs text-muted">Shipped {s.shippedAt?.toLocaleDateString("en-IN")}{s.deliveredAt && ` · delivered ${s.deliveredAt.toLocaleDateString("en-IN")}`}</p>
+              <p className="text-xs text-muted">Shipped {s.shippedAt?.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}{s.deliveredAt && ` · delivered ${s.deliveredAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {s.labelUrl && <a href={s.labelUrl} target="_blank" rel="noreferrer" className="rounded-full bg-fg px-3 py-1.5 text-xs font-semibold text-bg">Print shipping label</a>}
                 {shiprocketOn && s.providerRef?.startsWith("shiprocket:") && canWrite && <ActionButton action={refreshTrackingAction.bind(null, o.id)} className="rounded-full border border-line px-3 py-1.5 text-xs">Refresh tracking</ActionButton>}

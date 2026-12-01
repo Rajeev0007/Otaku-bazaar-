@@ -13,9 +13,13 @@ export async function exportUserData(userId: string) {
       loyaltyLedger: true,
       tickets: { include: { messages: true } },
       sessions: { select: { createdAt: true, lastSeenAt: true, userAgent: true, ip: true } },
+      questions: { select: { question: true, answer: true, createdAt: true, product: { select: { name: true } } } },
+      returns: { select: { number: true, kind: true, reason: true, details: true, status: true, createdAt: true } },
+      stockAlerts: { select: { kind: true, createdAt: true, notifiedAt: true, variant: { select: { title: true, product: { select: { name: true } } } } } },
+      accounts: { select: { provider: true } },
     },
   });
-  const { passwordHash: _p, failedLogins: _f, lockedUntil: _l, ...profile } = u;
+  const { passwordHash: _p, failedLogins: _f, lockedUntil: _l, totpSecret: _t, recoveryCodeHashes: _r, ...profile } = u;
   return {
     exportedAt: new Date().toISOString(),
     notice: "Your personal data held by The Otaku Bazaar. Amounts are in paise (₹1 = 100).",
@@ -27,6 +31,12 @@ export async function exportUserData(userId: string) {
     rewardPoints: { balance: await pointsBalance(userId), history: u.loyaltyLedger },
     supportTickets: u.tickets.map((t) => ({ number: t.number, subject: t.subject, status: t.status, messages: t.messages.map((m) => ({ from: m.isStaff ? "store" : "you", body: m.body, at: m.createdAt })) })),
     signIns: u.sessions,
+    productQuestions: u.questions.map((q) => ({ product: q.product.name, question: q.question, answer: q.answer, at: q.createdAt })),
+    returns: u.returns,
+    backInStockAlerts: u.stockAlerts.map((a) => ({ product: a.variant.product.name, option: a.variant.title, kind: a.kind, at: a.createdAt, notifiedAt: a.notifiedAt })),
+    newsletter: await db.newsletterSubscriber.findUnique({ where: { email: u.email }, select: { source: true, confirmedAt: true, unsubscribedAt: true, createdAt: true } }),
+    linkedSignIns: u.accounts.map((a) => a.provider),
+    twoStepSignIn: !!u.totpEnabledAt,
   };
 }
 
@@ -49,9 +59,15 @@ export async function deleteAccount(userId: string) {
     db.supportTicket.updateMany({ where: { OR: [{ userId }, { email: u.email }] }, data: { userId: null, email: placeholder, name: "Former customer" } }),
     db.review.updateMany({ where: { userId }, data: { authorName: "Former customer", userId: null } }),
     db.newsletterSubscriber.updateMany({ where: { email: u.email }, data: { unsubscribedAt: new Date() } }),
+    db.notification.deleteMany({ where: { OR: [{ userId }, { recipient: u.email }] } }),
+    db.reviewVote.deleteMany({ where: { userId } }),
+    db.productQuestion.updateMany({ where: { userId }, data: { userId: null } }),
+    db.couponRedemption.updateMany({ where: { OR: [{ userId }, { email: u.email }] }, data: { userId: null, email: placeholder } }),
+    db.giftCard.updateMany({ where: { OR: [{ ownerId: userId }, { recipientEmail: u.email }] }, data: { ownerId: null, recipientEmail: null } }),
+    db.returnRequest.updateMany({ where: { userId }, data: { userId: null } }),
     // Orders stay for tax/accounting (see Privacy Policy) but are no longer linked to the account.
     db.order.updateMany({ where: { userId }, data: { userId: null } }),
-    db.user.update({ where: { id: userId }, data: { email: placeholder, name: null, phone: null, passwordHash: null, avatarUrl: null, status: "DELETED", marketingOptIn: false, birthday: null, referralCode: null, tags: [] } }),
+    db.user.update({ where: { id: userId }, data: { email: placeholder, name: null, phone: null, passwordHash: null, avatarUrl: null, status: "DELETED", marketingOptIn: false, birthday: null, referralCode: null, tags: [], totpSecret: null, totpEnabledAt: null, totpLastStep: null, recoveryCodeHashes: [] } }),
     db.auditLog.create({ data: { actorId: null, action: "account.deleted", entityType: "User", entityId: userId } }),
   ]);
 }

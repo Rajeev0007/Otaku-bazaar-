@@ -3,7 +3,7 @@
 Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · PostgreSQL · Prisma 6.
 
 > **Status:** storefront, checkout (Razorpay + cash on delivery), orders, shipping, returns, gift cards, reward points, support and analytics are built and tested.
-> Online payments stay in **test mode** until you add live Razorpay keys in Admin → Integrations. Stripe/international payments, abandoned-cart emails and the blog are not built yet. See [Roadmap](#roadmap).
+> Online payments stay in **test mode** until you add live Razorpay keys in Admin → Integrations. See [Roadmap](#roadmap).
 
 ## What works today
 
@@ -21,6 +21,7 @@ Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwi
 
 **Anime themes**
 - Seven store themes (Classic dark/light, Shinobi Sunset, Cursed Energy, Sakura Night, Neo Tokyo, Manga Ink) with original animated backgrounds drawn on a canvas, speed-line and kanji hero decorations, brush-stroke headings and glowing or comic-panel product cards.
+- Your own live wallpaper: upload a looping video, GIF or image as the store background (darken, blur, per-theme, phone options).
 - The owner sets the default in Store settings; shoppers can pick their own if allowed. Animations respect "reduce motion" and pause in background tabs.
 
 **Orders and customer care**
@@ -43,7 +44,7 @@ Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwi
 - Inventory: variant-level stock with an atomic, oversell-proof stock ledger, low/out-of-stock views, adjust or count, and per-variant history.
 - Categories and anime franchises, homepage sections and banners, policy pages (Markdown), store settings (announcement bar, shipping thresholds, tax display, support, social, maintenance mode), staff roles, and an audit log.
 
-**Security**: server-side validation (zod) everywhere; prices are always read from the database; session tokens, reset tokens and email tokens are stored only as SHA-256 hashes; account lockout plus Postgres-backed rate limiting; same-origin checks; CSP and security headers; a safe Markdown renderer (never raw HTML); open-redirect protection; audit logging.
+**Security** (see [SECURITY.md](SECURITY.md)): optional or required two-step sign-in for staff; nonce-based CSP; patched dependencies with `npm audit` in CI and Dependabot; payment integrity checks (late payments for cancelled orders are refunded, amounts verified, refund caps); server-side validation (zod) everywhere; prices are always read from the database; session tokens, reset tokens and email tokens are stored only as SHA-256 hashes; account lockout plus Postgres-backed rate limiting; same-origin checks; CSP and security headers; a safe Markdown renderer (never raw HTML); open-redirect protection; audit logging.
 
 ## Run locally
 
@@ -109,14 +110,30 @@ Each Vercel build runs `scripts/vercel-build.sh`. It applies database migrations
 ## Project layout
 
 ```
-prisma/            schema.prisma (all commerce entities), migrations, seed
-src/app/(store)/   storefront routes        src/app/admin/   admin routes + server actions
-src/app/api/       search, cart, uploads, OAuth, demo art
-src/server/        domain logic: auth, cart, catalog, inventory, wishlist, shipping, storage, settings
-src/components/    ui/ (design system), store/, admin/, auth/, account/
-src/lib/           shared pure helpers (money, filters, markdown, seo)
-tests/ e2e/        vitest unit/integration, Playwright e2e
+prisma/                   schema.prisma, migrations (applied automatically on deploy), seed
+scripts/                  vercel-build.sh, ensure-setup.ts, load-test.mjs
+src/middleware.ts         per-request CSP nonce, /setup redirect when no database
+src/instrumentation.ts    records uncaught server errors (Admin → Site errors)
+src/app/(store)/          storefront pages (shop, product, cart, checkout, account, blog, support…)
+src/app/admin/            admin pages; actions/ = admin server actions, one file per area
+src/app/actions/          shopper server actions (auth, cart, checkout, support, two-step…)
+src/app/api/              route handlers: webhooks, uploads, exports, backup, cron, events, errors
+src/server/               business logic, one folder per domain: auth, orders, checkout, payments,
+                          shipping, returns, rewards, catalog, cart, inventory, marketing, blog,
+                          analytics, monitoring, admin (guard.ts = permission wrapper for actions)
+src/components/           ui/ (design system), store/, checkout/, account/, admin/, auth/, support/
+src/lib/                  shared helpers with no server secrets: money, regions, themes, markdown,
+                          seo, admin-nav (menu), validation and checkout schemas
+tests/ e2e/               vitest unit + integration (real Postgres), Playwright desktop + mobile
+docs/                     DEPLOY-VERCEL, LAUNCH-CHECKLIST, LOAD-TEST
 ```
+
+**Rules of thumb:**
+- Pages and server actions stay thin: they check access, then call `src/server/*`.
+- Every admin action goes through `guarded()`, which checks the permission and two-step, and maps errors.
+- Money is integer paise; dates are shown in India time (`timeZone: "Asia/Kolkata"`).
+- Links don't prefetch (`prefetch={false}`): store pages are personal and dynamic, so prefetching only added load.
+- Shared, non-personal data (menus, homepage rails, settings) is cached for up to a minute per server (`src/server/memo.ts`); admin saves clear it.
 
 ## Roadmap
 
@@ -125,8 +142,8 @@ The database schema already contains the tables for every later phase (orders, p
 | Phase | Scope | Status |
 |---|---|---|
 | 1–3 | Design system, storefront, catalog, search, filters, PDP, cart, wishlist, auth, admin products/inventory/content/RBAC | ✅ This PR |
-| 4 | Checkout, addresses, coupon engine, Razorpay (UPI/cards/net banking/wallets) and COD, webhooks, idempotency, stock reservation, orders, tracking page, cancellations and refunds, invoices, admin orders and coupons | ✅ Done (Stripe/international later) |
+| 4 | Checkout, addresses, coupon engine, Razorpay (UPI/cards/net banking/wallets) and COD, webhooks, idempotency, stock reservation, orders, tracking page, cancellations and refunds, invoices, admin orders and coupons | ✅ Done |
 | 5 | Shiprocket (book courier, labels, webhook tracking), returns/exchanges/replacements with restock and partial refunds, simpler mobile-friendly product editor | ✅ Done |
 | 6 | Verified reviews, support tickets + help widget + FAQs, loyalty points, gift cards, back-in-stock emails, data export/account deletion | ✅ Done |
-| 7 | Analytics dashboard, consent-aware GA4/Meta Pixel | ✅ Done. Blog, multi-currency/markets and abandoned-cart emails are still to do |
-| 8 | Security review, performance tuning, load tests, production hardening | |
+| 7 | Analytics dashboard, consent-aware GA4/Meta Pixel, blog, abandoned-cart reminders, international orders (Razorpay, INR) | ✅ Done. Charging in other currencies isn't built |
+| 8 | Security review, production hardening, error monitoring, backups, load test | ✅ Done |

@@ -14,7 +14,7 @@ export default async function AnimeIndexPage() {
       <h1 className="mb-8 mt-5 text-3xl font-semibold sm:text-4xl">Shop by anime</h1>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((f) => (
-          <Link key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-32 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-5 transition hover:border-line-strong">
+          <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-32 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-5 transition hover:border-line-strong">
             <div className="absolute inset-0 opacity-60 transition group-hover:opacity-100" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${f.accentColor ?? "#f0506e"}55, transparent 60%)` }} />
             <div className="relative">
               <p className="text-lg font-semibold">{f.name}</p>

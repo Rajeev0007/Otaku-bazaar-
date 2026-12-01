@@ -49,7 +49,7 @@ export type Quote = {
 
 export async function buildQuote(
   cart: CartWithItems | null,
-  input: { email?: string; postalCode?: string; shippingMethod?: string; paymentMethod?: PaymentMethod; couponCode?: string; userId?: string | null; giftCardCode?: string; usePoints?: boolean },
+  input: { email?: string; postalCode?: string; country?: string; shippingMethod?: string; paymentMethod?: PaymentMethod; couponCode?: string; userId?: string | null; giftCardCode?: string; usePoints?: boolean },
 ): Promise<Quote> {
   const s = await getStoreSettings();
   const integ = await getIntegrations();
@@ -100,7 +100,7 @@ export async function buildQuote(
   let shippingOptions: DeliveryOption[] = [];
   let shippingError: string | null = null;
   if (input.postalCode) {
-    const est = await estimateDelivery({ country: "IN", postalCode: input.postalCode, subtotal: merchandise });
+    const est = await estimateDelivery({ country: input.country ?? "IN", postalCode: input.postalCode, subtotal: merchandise });
     // Free-shipping coupons cover standard delivery; faster options keep their price.
     if (est.ok) shippingOptions = est.options.map((o) => (freeShipping && o.code === "standard" ? { ...o, cost: 0, free: true } : o));
     else shippingError = est.error;
@@ -115,6 +115,7 @@ export async function buildQuote(
   // Cash on delivery eligibility
   let codReason: string | null = null;
   if (!s.cod.enabled) codReason = "Cash on delivery isn't offered right now.";
+  if (!codReason && (input.country ?? "IN") !== "IN") codReason = "Cash on delivery is only available in India.";
   const preCodTotal = merchandise + shipping + giftWrap + (taxInclusive ? 0 : tax);
   if (!codReason && s.cod.maxOrder > 0 && preCodTotal > s.cod.maxOrder) codReason = `Cash on delivery is available for orders up to ₹${s.cod.maxOrder / 100}.`;
   const cod = !codReason;
@@ -143,9 +144,10 @@ export async function buildQuote(
   const codFee = input.paymentMethod === "cod" && cod && left > 0 ? s.cod.fee : 0;
   const total = left + codFee;
   const grossTotal = preCodTotal + codFee;
-  if (points && s.loyalty.pointsPer100) points.earn = Math.floor(((total + (giftCard?.applied ?? 0)) / 10_000) * s.loyalty.pointsPer100);
+  // Points are earned on products only (not shipping, COD or gift-wrap fees), minus points spent.
+  if (points && s.loyalty.pointsPer100) points.earn = Math.floor((Math.max(0, merchandise - points.value) / 10_000) * s.loyalty.pointsPer100);
 
-  if (input.postalCode && !chosen && !shippingError) shippingError = "Delivery isn't available to this PIN code.";
+  if (input.postalCode && !chosen && !shippingError) shippingError = (input.country ?? "IN") === "IN" ? "Delivery isn't available to this PIN code." : "We don't ship to this address yet.";
 
   return {
     currency,

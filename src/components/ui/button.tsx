@@ -45,5 +45,5 @@ export function Button({
 }
 
 export function ButtonLink({ variant = "primary", size = "md", className, ...props }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
-  return <Link className={buttonClass(variant, size, className)} {...props} />;
+  return <Link prefetch={false} className={buttonClass(variant, size, className)} {...props} />;
 }

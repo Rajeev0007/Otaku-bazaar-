@@ -40,7 +40,7 @@ export function ReturnForm({ number, items, reasons, cod }: { number: string; it
             <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-surface-2">{i.imageUrl && <ProductImage src={i.imageUrl} alt="" fill sizes="40px" className="object-cover" />}</div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{i.name}</p>
-              <p className="text-xs text-muted">{i.reason ?? (i.deadline ? `Until ${new Date(i.deadline).toLocaleDateString("en-IN")}` : "")}</p>
+              <p className="text-xs text-muted">{i.reason ?? (i.deadline ? `Until ${new Date(i.deadline).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : "")}</p>
             </div>
             {i.maxQty > 0 && (
               <select value={qty[i.orderItemId] ?? 0} onChange={(e) => setQty((q) => ({ ...q, [i.orderItemId]: Number(e.target.value) }))} className="h-9 rounded-lg border border-line bg-surface-2 px-2 text-sm" aria-label={`Quantity of ${i.name} to return`}>

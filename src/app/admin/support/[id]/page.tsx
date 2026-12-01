@@ -23,7 +23,7 @@ export default async function TicketAdmin({ params }: { params: Promise<{ id: st
           <ol className="space-y-3">
             {t.messages.map((m) => (
               <li key={m.id} className={cn("max-w-[90%] rounded-2xl p-4 text-sm", m.isStaff ? "ml-auto bg-accent-soft" : "bg-surface-2")}>
-                <p className="mb-1 text-xs font-semibold">{m.isStaff ? m.author?.name ?? "Staff" : t.name} · <span className="font-normal text-muted">{m.createdAt.toLocaleString("en-IN")}</span></p>
+                <p className="mb-1 text-xs font-semibold">{m.isStaff ? m.author?.name ?? "Staff" : t.name} · <span className="font-normal text-muted">{m.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span></p>
                 <p className="whitespace-pre-wrap">{m.body}</p>
               </li>
             ))}
@@ -51,11 +51,11 @@ export default async function TicketAdmin({ params }: { params: Promise<{ id: st
             </Card>
           )}
           <Card title="Customer">
-            {t.user && <Link href={`/admin/customers/${t.user.id}`} className="text-sm text-accent hover:underline">View profile</Link>}
-            {t.order && <p className="mt-1 text-sm">Linked order <Link href={`/admin/orders/${t.order.id}`} className="font-mono hover:underline">{t.order.number}</Link> · {t.order.status.toLowerCase()}</p>}
+            {t.user && <Link prefetch={false} href={`/admin/customers/${t.user.id}`} className="text-sm text-accent hover:underline">View profile</Link>}
+            {t.order && <p className="mt-1 text-sm">Linked order <Link prefetch={false} href={`/admin/orders/${t.order.id}`} className="font-mono hover:underline">{t.order.number}</Link> · {t.order.status.toLowerCase()}</p>}
             {recent.length > 0 && (
               <ul className="mt-3 space-y-1 text-xs text-muted">
-                {recent.map((o) => <li key={o.id}><Link href={`/admin/orders/${o.id}`} className="font-mono hover:underline">{o.number}</Link> · {o.status.toLowerCase()} · {o.createdAt.toLocaleDateString("en-IN")}</li>)}
+                {recent.map((o) => <li key={o.id}><Link prefetch={false} href={`/admin/orders/${o.id}`} className="font-mono hover:underline">{o.number}</Link> · {o.status.toLowerCase()} · {o.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</li>)}
               </ul>
             )}
           </Card>

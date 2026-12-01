@@ -21,7 +21,7 @@ export default async function StockHistoryPage({ params }: { params: Promise<{ v
           const a = actors.find((x) => x.id === t.actorId);
           return (
             <tr key={t.id}>
-              <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{t.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+              <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{t.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
               <td className={`px-4 py-2.5 font-semibold tabular-nums ${t.delta > 0 ? "text-success" : "text-danger"}`}>{t.delta > 0 ? `+${t.delta}` : t.delta}</td>
               <td className="px-4 py-2.5 tabular-nums">{t.onHandAfter}</td>
               <td className="px-4 py-2.5 text-xs">{t.reason}</td>

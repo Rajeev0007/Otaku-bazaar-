@@ -13,7 +13,7 @@ const PIXEL_ID = /^[0-9]{6,20}$/;
  * Sends first-party page views, shows the cookie banner, and loads Google Analytics / Meta Pixel
  * only after the visitor accepts analytics cookies. IDs are set in Admin → Store settings.
  */
-export function ConsentAndAnalytics({ ga4Id, metaPixelId }: { ga4Id: string; metaPixelId: string }) {
+export function ConsentAndAnalytics({ ga4Id, metaPixelId, nonce }: { ga4Id: string; metaPixelId: string; nonce?: string }) {
   const pathname = usePathname();
   const [consent, setConsent] = useState<Consent | "unknown">("unknown");
   const first = useRef(true);
@@ -47,14 +47,14 @@ export function ConsentAndAnalytics({ ga4Id, metaPixelId }: { ga4Id: string; met
     <>
       {allowed && ga && (
         <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" />
-          <Script id="ga4" strategy="afterInteractive">
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" nonce={nonce} />
+          <Script id="ga4" strategy="afterInteractive" nonce={nonce}>
             {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${ga}',{anonymize_ip:true});`}
           </Script>
         </>
       )}
       {allowed && pixel && (
-        <Script id="meta-pixel" strategy="afterInteractive">
+        <Script id="meta-pixel" strategy="afterInteractive" nonce={nonce}>
           {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixel}');fbq('track','PageView');`}
         </Script>
       )}
@@ -62,7 +62,7 @@ export function ConsentAndAnalytics({ ga4Id, metaPixelId }: { ga4Id: string; met
         <div role="dialog" aria-label="Cookie preferences" className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-xl md:bottom-6">
           <p className="text-sm text-muted">
             We use essential storage to run the store (cart, sign-in). With your permission we&apos;d also use analytics and advertising cookies to understand what you like.{" "}
-            <Link href="/pages/cookie-policy" className="underline underline-offset-2 hover:text-fg">Cookie policy</Link>
+            <Link prefetch={false} href="/pages/cookie-policy" className="underline underline-offset-2 hover:text-fg">Cookie policy</Link>
           </p>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => choose("essential")} className="h-10 rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-2">

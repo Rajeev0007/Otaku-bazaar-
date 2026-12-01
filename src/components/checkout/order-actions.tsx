@@ -32,7 +32,7 @@ export function PayNow({ number, total, email, phone, name }: { number: string; 
               name: "The Otaku Bazaar",
               description: `Order ${number}`,
               prefill: { name, email, contact: phone },
-              onFailedAttempt: (reason) => void paymentFailedAction(next.razorpayOrderId, reason),
+              onFailedAttempt: (reason) => void paymentFailedAction(number, next.razorpayOrderId, reason),
             });
             if (res.status === "paid") {
               const v = await verifyPaymentAction(res.response);

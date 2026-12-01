@@ -18,7 +18,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <Table head={["When", "Who", "Action", "Entity", "Details"]} empty={!logs.length && <p className="p-6 text-center text-sm text-muted">No entries yet.</p>}>
         {logs.map((l) => (
           <tr key={l.id} className="align-top">
-            <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{l.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+            <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{l.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
             <td className="px-4 py-2.5 text-xs">{l.actor?.email ?? "System"}</td>
             <td className="px-4 py-2.5 font-mono text-xs">{l.action}</td>
             <td className="px-4 py-2.5 text-xs text-muted">{l.entityType}{l.entityId ? ` · ${l.entityId.slice(-8)}` : ""}</td>

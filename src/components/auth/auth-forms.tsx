@@ -47,7 +47,7 @@ export function LoginForm({ next }: { next: string }) {
         <PasswordInput id="password" name="password" autoComplete="current-password" invalid={!!fe.password} />
       </Field>
       <div className="flex justify-end">
-        <Link href="/forgot-password" className="text-sm text-muted hover:text-fg">
+        <Link prefetch={false} href="/forgot-password" className="text-sm text-muted hover:text-fg">
           Forgot password?
         </Link>
       </div>
@@ -81,8 +81,8 @@ export function RegisterForm({ next }: { next: string }) {
         label={
           <>
             I agree to the{" "}
-            <Link href="/pages/terms" className="text-fg underline underline-offset-2">Terms</Link> and{" "}
-            <Link href="/pages/privacy-policy" className="text-fg underline underline-offset-2">Privacy Policy</Link>
+            <Link prefetch={false} href="/pages/terms" className="text-fg underline underline-offset-2">Terms</Link> and{" "}
+            <Link prefetch={false} href="/pages/privacy-policy" className="text-fg underline underline-offset-2">Privacy Policy</Link>
           </>
         }
       />

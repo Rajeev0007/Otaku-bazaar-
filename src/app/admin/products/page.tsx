@@ -48,7 +48,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         {tabs.map(([label, s]) => {
           const n = s ? (counts.find((c) => c.status === s)?._count ?? 0) : counts.reduce((a, c) => a + c._count, 0);
           return (
-            <Link key={label} href={`/admin/products${s ? `?status=${s}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${status === s ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+            <Link prefetch={false} key={label} href={`/admin/products${s ? `?status=${s}` : ""}`} className={`rounded-full px-3 py-1.5 text-sm ${status === s ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
               {label} <span className="opacity-60">{n}</span>
             </Link>
           );
@@ -63,7 +63,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
           const stock = p.variants.reduce((n, v) => n + Math.max(0, (v.inventory?.onHand ?? 0) - (v.inventory?.reserved ?? 0)), 0);
           return (
             <li key={p.id}>
-              <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 active:bg-surface-2">
+              <Link prefetch={false} href={`/admin/products/${p.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 active:bg-surface-2">
                 <span className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-2">{p.images[0] && <ProductImage src={p.images[0].url} alt="" fill sizes="56px" className="object-cover" />}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sm font-medium">{p.name}</span>
@@ -89,7 +89,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
                   <input type="checkbox" name="ids" value={p.id} aria-label={`Select ${p.name}`} className="h-4 w-4 accent-[var(--accent)]" />
                 </td>
                 <td className="px-4 py-3">
-                  <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:underline">
+                  <Link prefetch={false} href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:underline">
                     <span className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-surface-2">{p.images[0] && <ProductImage src={p.images[0].url} alt="" fill sizes="40px" className="object-cover" />}</span>
                     <span className="min-w-0">
                       <span className="line-clamp-1 font-medium">{p.name}</span>
@@ -101,7 +101,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
                 <td className={`px-4 py-3 tabular-nums ${stock === 0 ? "text-danger" : stock < 10 ? "text-warning" : ""}`}>{stock}</td>
                 <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatMoney(p.minPrice, p.currency)}{p.maxPrice > p.minPrice && <span className="text-muted"> – {formatMoney(p.maxPrice, p.currency)}</span>}</td>
                 <td className="px-4 py-3 text-muted">{p.category.name}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{p.updatedAt.toLocaleDateString("en-IN")}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{p.updatedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
               </tr>
             );
           })}

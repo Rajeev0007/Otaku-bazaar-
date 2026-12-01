@@ -20,7 +20,9 @@ export default async function CheckoutPage() {
       <CheckoutClient
         initialQuote={quote}
         user={user ? { email: user.email, name: user.name, phone: user.phone } : null}
-        addresses={addresses.map((a) => ({ id: a.id, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", landmark: a.landmark ?? "", city: a.city, state: a.state, postalCode: a.postalCode, instructions: a.instructions ?? "" }))}
+        addresses={addresses.map((a) => ({ id: a.id, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", landmark: a.landmark ?? "", city: a.city, state: a.state, postalCode: a.postalCode, instructions: a.instructions ?? "", country: a.country }))}
+        countries={["IN", ...(settings.international.enabled ? settings.international.countries.filter((c) => c !== "IN") : [])]}
+        intlNote={settings.international.note}
         storeName={settings.name}
         giftMessage={cart?.giftMessage ?? null}
       />

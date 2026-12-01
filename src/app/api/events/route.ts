@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/server/request";
 import { NextResponse, type NextRequest } from "next/server";
 import { eventSchema, recordEvent } from "@/server/analytics/events";
 import { rateLimit } from "@/server/security/rate-limit";
@@ -11,15 +12,18 @@ export async function POST(req: NextRequest) {
   try {
     // Only accept events from our own pages.
     const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.nextUrl.host) return none;
+    const site = req.headers.get("sec-fetch-site");
+    if (origin ? new URL(origin).host !== req.nextUrl.host : site !== "same-origin") return none;
     if (isBot(req.headers.get("user-agent") ?? "")) return none;
     if (Number(req.headers.get("content-length") ?? 0) > 4096) return none;
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ip = ipFromHeaders(req.headers);
     const rl = await rateLimit(`events:${ip}`, 120, 60);
     if (!rl.ok) return none;
 
-    const parsed = eventSchema.safeParse(JSON.parse(await req.text()));
+    const text = await readCapped(req, 4096);
+    if (text === null) return none;
+    const parsed = eventSchema.safeParse(JSON.parse(text));
     if (!parsed.success) return none;
     const user = await getCurrentUser().catch(() => null);
     await recordEvent(parsed.data, { userId: user?.id ?? null, ownHost: req.nextUrl.hostname });
@@ -27,4 +31,23 @@ export async function POST(req: NextRequest) {
     // ignore malformed payloads and transient DB errors
   }
   return none;
+}
+
+/** Reads at most `max` bytes, whatever Content-Length says (chunked bodies included). */
+async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }

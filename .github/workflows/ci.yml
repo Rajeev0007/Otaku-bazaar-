@@ -1,5 +1,7 @@
 name: CI
 on:
+  schedule:
+    - cron: "0 4 * * 1" # weekly, so new advisories are caught even without code changes
   push:
     branches: [main]
   pull_request:
@@ -8,6 +10,9 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -37,6 +42,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Security audit (fails on high/critical advisories)
+        run: npm audit --audit-level=high
       - run: npm run typecheck
 
       - name: Migrations match the schema

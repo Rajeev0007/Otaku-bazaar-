@@ -23,7 +23,7 @@ export function AnnouncementBar({ items }: { items: { text: string; href?: strin
             style={{ opacity: n === i ? 1 : 0, transform: `translateY(${n === i ? 0 : n < i ? -100 : 100}%)` }}
           >
             {item.href ? (
-              <Link href={item.href} tabIndex={n === i ? 0 : -1} className="transition hover:text-fg">
+              <Link prefetch={false} href={item.href} tabIndex={n === i ? 0 : -1} className="transition hover:text-fg">
                 {content}
               </Link>
             ) : (

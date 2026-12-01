@@ -25,7 +25,7 @@ export default async function FaqAdminPage() {
         title="FAQs"
         description={
           <>
-            Questions and answers shown on the <Link href="/support" className="underline" target="_blank">Help &amp; support</Link> page. Lower position numbers show first.
+            Questions and answers shown on the <Link prefetch={false} href="/support" className="underline" target="_blank">Help &amp; support</Link> page. Lower position numbers show first.
           </>
         }
       />

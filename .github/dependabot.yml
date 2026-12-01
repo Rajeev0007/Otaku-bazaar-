@@ -1,0 +1,14 @@
+# Weekly pull requests for dependency and GitHub Actions updates. Security fixes are opened as soon as
+# an advisory is published (enable "Dependabot security updates" in GitHub → Settings → Code security).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

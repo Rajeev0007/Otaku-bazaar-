@@ -12,6 +12,18 @@ const SIGNATURES: { type: string; ext: string; test: (b: Buffer) => boolean }[] 
   { type: "image/avif", ext: "avif", test: (b) => b.subarray(4, 8).toString("ascii") === "ftyp" && ["avif", "avis"].includes(b.subarray(8, 12).toString("ascii")) },
 ];
 
+// Extra formats allowed only for store backgrounds ("live wallpapers"). Video and GIF can't carry scripts.
+const MP4_BRANDS = ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "dash", "mmp4", "MSNV"];
+const BACKGROUND_SIGNATURES: { type: string; ext: string; test: (b: Buffer) => boolean }[] = [
+  { type: "image/gif", ext: "gif", test: (b) => ["GIF87a", "GIF89a"].includes(b.subarray(0, 6).toString("ascii")) },
+  { type: "video/webm", ext: "webm", test: (b) => b.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) },
+  { type: "video/mp4", ext: "mp4", test: (b) => b.subarray(4, 8).toString("ascii") === "ftyp" && MP4_BRANDS.includes(b.subarray(8, 12).toString("ascii")) },
+];
+
+export function sniffBackground(buf: Buffer) {
+  return sniffImage(buf) ?? BACKGROUND_SIGNATURES.find((s) => s.test(buf)) ?? null;
+}
+
 export class UploadError extends Error {
   constructor(message: string) {
     super(message);
@@ -39,12 +51,15 @@ function s3() {
   };
 }
 
-export async function storeImage(file: File, folder = "products"): Promise<{ url: string; bytes: number; type: string }> {
+export async function storeImage(file: File, folder = "products", opts: { background?: boolean } = {}): Promise<{ url: string; bytes: number; type: string }> {
   if (file.size === 0) throw new UploadError("The file is empty.");
-  if (file.size > MAX_IMAGE_BYTES) throw new UploadError(`Images must be ${MAX_IMAGE_BYTES / 1024 / 1024} MB or smaller.`);
+  if (file.size > MAX_IMAGE_BYTES) throw new UploadError(opts.background ? "Backgrounds must be 4 MB or smaller. Shorten or compress the video (10–15 s, 720p WebM/MP4 works well), or paste a link to a larger file." : `Images must be ${MAX_IMAGE_BYTES / 1024 / 1024} MB or smaller.`);
   const buf = Buffer.from(await file.arrayBuffer());
-  const kind = sniffImage(buf);
-  if (!kind) throw new UploadError("Only JPEG, PNG, WebP or AVIF images are allowed.");
+  const kind = opts.background ? sniffBackground(buf) : sniffImage(buf);
+  if (!kind) {
+    if (opts.background && buf.subarray(4, 12).toString("ascii") === "ftypqt  ") throw new UploadError("This is a .mov file. Export it as MP4 (H.264) or WebM, which work in every browser.");
+    throw new UploadError(opts.background ? "Use an MP4 or WebM video, a GIF, or a JPEG/PNG/WebP/AVIF image." : "Only JPEG, PNG, WebP or AVIF images are allowed.");
+  }
   const key = `${folder}/${new Date().toISOString().slice(0, 7)}/${randomBytes(12).toString("hex")}.${kind.ext}`;
 
   // Vercel Blob: connect a Blob store to the Vercel project and BLOB_READ_WRITE_TOKEN is set automatically.

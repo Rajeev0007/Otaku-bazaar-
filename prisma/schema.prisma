@@ -10,6 +10,8 @@
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  // Nested includes load in one SQL query (JOIN) instead of one query per relation: far fewer round trips to Neon.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -46,6 +48,11 @@ model User {
   failedLogins    Int        @default(0)
   lockedUntil     DateTime?
   lastLoginAt     DateTime?
+  // Two-step sign-in (authenticator app). Secret is AES-GCM encrypted; recovery codes are SHA-256 hashes.
+  totpSecret      String?
+  totpEnabledAt   DateTime?
+  totpLastStep    Int?
+  recoveryCodeHashes String[] @default([])
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -99,6 +106,8 @@ model Session {
   ip         String?
   userAgent  String?
   lastSeenAt DateTime @default(now())
+  // Set when this session passed the authenticator-app check (admin access requires it when two-step is on).
+  twoStepAt  DateTime?
   createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1360,4 +1369,22 @@ model MediaFile {
   bytes       Bytes
   uploadedBy  String?
   createdAt   DateTime @default(now())
+}
+
+// Errors from the live site (server and browser), grouped by fingerprint. Shown in Admin → Errors.
+model ErrorLog {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  source      String // server | client
+  message     String
+  stack       String?
+  path        String?
+  digest      String?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+  alertedAt   DateTime?
+
+  @@index([resolvedAt, lastSeenAt])
 }

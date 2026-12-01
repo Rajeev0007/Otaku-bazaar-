@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {t.description && <p className="mt-0.5 text-xs text-muted">{t.description}</p>}
             </div>
             {t.action && (
-              <Link href={t.action.href} className="shrink-0 text-sm font-semibold text-accent hover:underline">
+              <Link prefetch={false} href={t.action.href} className="shrink-0 text-sm font-semibold text-accent hover:underline">
                 {t.action.label}
               </Link>
             )}

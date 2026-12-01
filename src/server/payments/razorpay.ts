@@ -55,10 +55,6 @@ export function verifyWebhookSignature(rawBody: string, signature: string, webho
   return safeEqual(expected, signature);
 }
 
-export async function razorpayPublicConfig() {
-  const r = (await getIntegrations()).razorpay;
-  return r ? { keyId: r.keyId, mode: r.mode } : null;
-}
 
 export async function razorpaySecrets() {
   return creds();

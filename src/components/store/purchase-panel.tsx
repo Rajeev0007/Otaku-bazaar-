@@ -272,7 +272,7 @@ function DeliveryChecker({ subtotal }: { subtotal: number }) {
       if (saved) setPin(saved);
     } catch {}
   }, []);
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
   return (
     <div className="mt-6 rounded-[var(--radius-card)] border border-line p-4">
       <p className="flex items-center gap-2 text-sm font-semibold">

@@ -3,6 +3,7 @@
 // the checkout callback and the Razorpay webhook can both arrive without double-counting anything.
 import { InventoryReason, Prisma, type OrderStatus } from "@prisma/client";
 import { db, type Tx } from "@/server/db";
+import { randomInt } from "node:crypto";
 import { randomToken, sha256 } from "@/server/security/crypto";
 import { buildQuote, type Quote } from "@/server/checkout/pricing";
 import { syncProductAggregates } from "@/server/catalog/sync";
@@ -15,14 +16,38 @@ import { getStoreSettings } from "@/server/settings";
 export const RESERVATION_MINUTES = 30;
 
 export class OrderError extends Error {}
+/** Thrown for valid gateway events about payments this store didn't create (answer 200 so they aren't retried forever). */
+export class UnknownPaymentError extends Error {}
+
+/** Row lock on the order so cancel, payment confirmation and status changes can't interleave. */
+export async function lockOrder(tx: Tx, orderId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+}
+
+/** Usage limits counted at placement (including unpaid orders), serialised per coupon so they can't be exceeded. */
+async function assertCouponCapacity(tx: Tx, code: string, email: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon:${code}`}))`;
+  const c = await tx.coupon.findUnique({ where: { code } });
+  if (!c || !c.isActive) throw new OrderError("This coupon code isn't valid.");
+  if (c.usageLimit !== null) {
+    const pending = await tx.order.count({ where: { couponCode: code, status: "PENDING_PAYMENT" } });
+    if (c.usedCount + pending >= c.usageLimit) throw new OrderError("This coupon has reached its usage limit.");
+  }
+  if (c.perCustomerLimit !== null) {
+    const used = await tx.couponRedemption.count({ where: { couponId: c.id, email } });
+    const pending = await tx.order.count({ where: { couponCode: code, status: "PENDING_PAYMENT", email } });
+    if (used + pending >= c.perCustomerLimit) throw new OrderError("You've already used this coupon.");
+  }
+}
+
+const MAX_UNPAID_ORDERS = 3;
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function orderNumber() {
   const d = new Date();
   const date = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const bytes = randomToken(8);
   let suffix = "";
-  for (let i = 0; i < 5; i++) suffix += ALPHABET[bytes.charCodeAt(i) % ALPHABET.length];
+  for (let i = 0; i < 5; i++) suffix += ALPHABET[randomInt(ALPHABET.length)];
   return `OB${date}-${suffix}`;
 }
 
@@ -66,13 +91,18 @@ async function syncProductsForOrder(tx: Tx, orderId: string) {
 export async function placeOrder(input: CheckoutInput, cart: CartWithItems, ctx: { userId: string | null }): Promise<PlaceOrderResult> {
   // Same idempotency key (double click, network retry) returns the same order.
   const existing = await db.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: { payments: { orderBy: { createdAt: "desc" }, take: 1 } } });
-  if (existing) return resumeResult(existing.id);
+  if (existing) {
+    // The key is client-generated: only the cart that created the order may resume it.
+    if (existing.cartId !== cart.id) throw new OrderError("Please refresh the page and try again.");
+    return resumeResult(existing.id);
+  }
 
   await releaseExpiredReservations();
 
   const quote = await buildQuote(cart, {
     email: input.email,
     postalCode: input.shipping.postalCode,
+    country: input.shipping.country,
     shippingMethod: input.shippingMethod,
     paymentMethod: input.paymentMethod,
     couponCode: input.couponCode,
@@ -89,6 +119,11 @@ export async function placeOrder(input: CheckoutInput, cart: CartWithItems, ctx:
   if (!fullyCovered && input.paymentMethod === "cod" && !quote.payment.cod) throw new OrderError(quote.payment.codReason ?? "Cash on delivery isn't available for this order.");
   if (!fullyCovered && input.paymentMethod === "razorpay" && !quote.payment.razorpay) throw new OrderError("Online payment isn't available right now. Choose cash on delivery.");
   const pointValue = (await getStoreSettings()).loyalty.pointValue;
+  // Each unpaid online order holds stock for a while; cap them so nobody can lock up a drop.
+  if (!fullyCovered && input.paymentMethod === "razorpay") {
+    const unpaid = await db.order.count({ where: { email: input.email, status: "PENDING_PAYMENT", createdAt: { gt: new Date(Date.now() - RESERVATION_MINUTES * 60_000) } } });
+    if (unpaid >= MAX_UNPAID_ORDERS) throw new OrderError("You already have unpaid orders waiting. Complete the payment from your order page, or wait 30 minutes.");
+  }
 
   const accessToken = randomToken();
   const isCod = !fullyCovered && input.paymentMethod === "cod";
@@ -98,6 +133,7 @@ export async function placeOrder(input: CheckoutInput, cart: CartWithItems, ctx:
 
   const order = await db.$transaction(
     async (tx) => {
+      if (quote.coupon) await assertCouponCapacity(tx, quote.coupon.code, input.email);
       const o = await tx.order.create({
         data: {
           number: orderNumber(),
@@ -234,22 +270,35 @@ async function finalizeOrder(tx: Tx, orderId: string) {
 
 /**
  * Marks a Razorpay payment as captured and confirms the order. Idempotent: calling it again (webhook after
- * checkout callback, or webhook redelivery) does nothing.
+ * checkout callback, or webhook redelivery) does nothing. A payment that arrives after the order was
+ * cancelled (or when the items have sold out meanwhile) never revives the order: it is refunded in full.
  */
-export async function confirmRazorpayPayment(input: { razorpayOrderId: string; razorpayPaymentId: string; method?: string | null }) {
+export async function confirmRazorpayPayment(input: { razorpayOrderId: string; razorpayPaymentId: string; method?: string | null; amount?: number; currency?: string }) {
+  const payment = await db.payment.findFirst({ where: { providerOrderId: input.razorpayOrderId, provider: "razorpay" } });
+  if (!payment) throw new UnknownPaymentError("Unknown payment.");
+  if ((input.amount !== undefined && input.amount !== payment.amount) || (input.currency && input.currency !== payment.currency)) {
+    await db.orderEvent.create({ data: { orderId: payment.orderId, status: "PENDING_PAYMENT", isPublic: false, message: `⚠ Payment ${input.razorpayPaymentId} amount ${input.amount} ${input.currency ?? ""} doesn't match the order (${payment.amount} ${payment.currency}). Not confirmed.` } });
+    throw new OrderError("Paid amount doesn't match the order.");
+  }
   const result = await db.$transaction(
     async (tx) => {
-      // Conditional update = row lock + exactly-once transition.
+      await lockOrder(tx, payment.orderId);
+      // Conditional update = exactly-once transition.
       const claimed = await tx.payment.updateMany({
-        where: { providerOrderId: input.razorpayOrderId, provider: "razorpay", status: { in: ["PENDING", "FAILED", "AUTHORIZED"] } },
+        where: { id: payment.id, status: { in: ["PENDING", "FAILED", "AUTHORIZED"] } },
         data: { status: "CAPTURED", providerPaymentId: input.razorpayPaymentId, method: input.method ?? undefined, failureReason: null },
       });
-      const payment = await tx.payment.findFirst({ where: { providerOrderId: input.razorpayOrderId, provider: "razorpay" } });
-      if (!payment) throw new OrderError("Unknown payment.");
-      if (claimed.count === 0) return { orderId: payment.orderId, changed: false };
+      if (claimed.count === 0) return { orderId: payment.orderId, changed: false, refundId: null as string | null };
 
       const order = await tx.order.findUniqueOrThrow({ where: { id: payment.orderId }, include: { items: true, reservations: { where: { releasedAt: null } } } });
-      let stockIssue = false;
+      if (order.status !== "PENDING_PAYMENT") {
+        // Cancelled or expired before the money arrived: keep it cancelled and give the money back.
+        const ref = await tx.refund.create({ data: { orderId: order.id, paymentId: payment.id, amount: payment.amount, currency: payment.currency, method: "original", status: "PENDING", reason: "Payment received after the order was cancelled", idempotencyKey: `late:${payment.id}` } });
+        await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "CAPTURED" } });
+        await tx.orderEvent.create({ data: { orderId: order.id, status: order.status, message: "Payment arrived after this order was cancelled, so it is being refunded in full." } });
+        return { orderId: order.id, changed: false, refundId: ref.id };
+      }
+
       if (order.reservations.length) {
         // Normal path: convert the hold into a sale.
         for (const r of order.reservations) {
@@ -260,39 +309,55 @@ export async function confirmRazorpayPayment(input: { razorpayOrderId: string; r
           await tx.inventoryTransaction.create({ data: { inventoryId: r.inventoryId, delta: -r.quantity, onHandAfter: rows[0]?.onHand ?? 0, reason: InventoryReason.SALE, refType: "Order", refId: order.id } });
         }
       } else {
-        // Paid after the hold expired (or after cancellation): take stock if it's still there.
+        // The hold expired but the order wasn't cancelled yet: take stock if it's all still there, otherwise cancel + refund.
+        await tx.$executeRaw`SAVEPOINT take_stock`;
+        let allThere = true;
         for (const i of order.items) {
-          if (i.variantId && !(await takeStock(tx, i.variantId, i.quantity, order.id))) stockIssue = true;
+          if (i.variantId && !(await takeStock(tx, i.variantId, i.quantity, order.id))) {
+            allThere = false;
+            break;
+          }
         }
+        if (!allThere) {
+          await tx.$executeRaw`ROLLBACK TO SAVEPOINT take_stock`;
+          const c = await cancelOrderTx(tx, order.id, { reason: "Some items sold out before the payment completed. Your payment is being refunded in full.", actorId: null });
+          return { orderId: order.id, changed: false, refundId: c.refundId };
+        }
+        await tx.$executeRaw`RELEASE SAVEPOINT take_stock`;
       }
       await tx.order.update({
         where: { id: order.id },
         data: { status: "PAYMENT_CONFIRMED", paymentStatus: "CAPTURED", placedAt: order.placedAt ?? new Date(), cancelledAt: null },
       });
       await tx.orderEvent.create({ data: { orderId: order.id, status: "PAYMENT_CONFIRMED", message: "Payment received" } });
-      if (stockIssue) {
-        await tx.orderEvent.create({ data: { orderId: order.id, status: "PAYMENT_CONFIRMED", isPublic: false, message: "⚠ Paid after the stock hold expired and some items are no longer in stock. Restock or refund." } });
-      }
       await finalizeOrder(tx, order.id);
-      return { orderId: order.id, changed: true };
+      return { orderId: order.id, changed: true, refundId: null };
     },
     { timeout: 20_000 },
   );
+  if (result.refundId) await processRefund(result.refundId);
   if (result.changed) await sendOrderConfirmation(result.orderId, null);
   return result;
 }
 
 export async function markRazorpayPaymentFailed(razorpayOrderId: string, reason: string) {
-  await db.payment.updateMany({ where: { providerOrderId: razorpayOrderId, status: "PENDING" }, data: { status: "FAILED", failureReason: reason.slice(0, 300) } });
+  await db.payment.updateMany({ where: { providerOrderId: razorpayOrderId, provider: "razorpay", status: "PENDING", order: { status: "PENDING_PAYMENT" } }, data: { status: "FAILED", failureReason: reason.slice(0, 300) } });
 }
 
 /** Cancels unpaid online orders whose stock hold has expired, and frees the stock. */
-export async function releaseExpiredReservations(now = new Date()) {
-  const expired = await db.inventoryReservation.findMany({ where: { releasedAt: null, expiresAt: { lt: now }, order: { status: "PENDING_PAYMENT" } }, select: { orderId: true }, distinct: ["orderId"], take: 100 });
+export async function releaseExpiredReservations(now = new Date(), onlyOrderId?: string) {
+  const expired = await db.inventoryReservation.findMany({ where: { releasedAt: null, expiresAt: { lt: now }, order: { status: "PENDING_PAYMENT" }, ...(onlyOrderId ? { orderId: onlyOrderId } : {}) }, select: { orderId: true }, distinct: ["orderId"], orderBy: { expiresAt: "asc" }, take: 50 });
+  let released = 0;
   for (const r of expired) {
-    await cancelOrder(r.orderId, { reason: "Payment wasn't completed in time", actorId: null, internal: true }).catch((e) => console.error("[orders] expire", e));
+    try {
+      await cancelOrder(r.orderId, { reason: "Payment wasn't completed in time", actorId: null, internal: true });
+      released++;
+    } catch (e) {
+      // Already paid/cancelled by a concurrent request is fine; anything else is logged and retried next time.
+      if (!(e instanceof OrderError)) console.error("[orders] expire", r.orderId, e);
+    }
   }
-  return expired.length;
+  return released;
 }
 
 const CANCELLABLE: OrderStatus[] = ["PENDING_PAYMENT", "PLACED", "PAYMENT_CONFIRMED", "PROCESSING"];
@@ -301,46 +366,8 @@ const CANCELLABLE: OrderStatus[] = ["PENDING_PAYMENT", "PLACED", "PAYMENT_CONFIR
 export async function cancelOrder(orderId: string, opts: { reason: string; actorId: string | null; internal?: boolean; byCustomer?: boolean }) {
   const outcome = await db.$transaction(
     async (tx) => {
-      const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, reservations: { where: { releasedAt: null } }, payments: true } });
-      if (!CANCELLABLE.includes(o.status)) {
-        throw new OrderError(opts.byCustomer ? "This order has already been packed or shipped, so it can't be cancelled. You can request a return after delivery." : `Orders in status ${o.status} can't be cancelled.`);
-      }
-      // Holds (unpaid online orders) → release. Sold stock (COD or paid) → return to stock.
-      for (const r of o.reservations) {
-        await tx.$executeRaw`UPDATE "InventoryItem" SET "reserved" = GREATEST("reserved" - ${r.quantity}, 0), "updatedAt" = now() WHERE "id" = ${r.inventoryId}`;
-        await tx.inventoryReservation.update({ where: { id: r.id }, data: { releasedAt: new Date() } });
-      }
-      const sold = o.status !== "PENDING_PAYMENT";
-      if (sold) {
-        for (const i of o.items) {
-          if (!i.variantId) continue;
-          const rows = await tx.$queryRaw<{ id: string; onHand: number }[]>`
-            UPDATE "InventoryItem" SET "onHand" = "onHand" + ${i.quantity}, "updatedAt" = now() WHERE "variantId" = ${i.variantId} RETURNING "id", "onHand"`;
-          if (rows[0]) await tx.inventoryTransaction.create({ data: { inventoryId: rows[0].id, delta: i.quantity, onHandAfter: rows[0].onHand, reason: InventoryReason.RELEASE, refType: "Order", refId: o.id, note: "Order cancelled" } });
-        }
-        if (o.couponCode) {
-          const c = await tx.coupon.findUnique({ where: { code: o.couponCode } });
-          if (c) {
-            const del = await tx.couponRedemption.deleteMany({ where: { couponId: c.id, orderId: o.id } });
-            if (del.count) await tx.coupon.update({ where: { id: c.id }, data: { usedCount: { decrement: 1 } } });
-          }
-        }
-      }
-      await restoreGiftCardsForOrder(tx, o.id);
-      await refundOrderPoints(tx, o.id);
-      const captured = o.payments.find((p) => p.provider === "razorpay" && p.status === "CAPTURED" && p.providerPaymentId);
-      let refundId: string | null = null;
-      if (captured) {
-        const refundable = captured.amount - captured.refundedAmount;
-        if (refundable > 0) {
-          const r = await tx.refund.create({ data: { orderId: o.id, paymentId: captured.id, amount: refundable, currency: captured.currency, method: "original", status: "PENDING", reason: opts.reason, idempotencyKey: `cancel:${o.id}`, actorId: opts.actorId } });
-          refundId = r.id;
-        }
-      }
-      await tx.order.update({ where: { id: o.id }, data: { status: "CANCELLED", cancelledAt: new Date(), paymentStatus: o.paymentStatus === "PENDING" ? "FAILED" : o.paymentStatus } });
-      await tx.orderEvent.create({ data: { orderId: o.id, status: "CANCELLED", message: opts.internal ? opts.reason : `Cancelled: ${opts.reason}`, actorId: opts.actorId } });
-      await syncProductsForOrder(tx, o.id);
-      return { refundId, email: o.email, sold };
+      await lockOrder(tx, orderId);
+      return cancelOrderTx(tx, orderId, opts);
     },
     { timeout: 20_000 },
   );
@@ -349,10 +376,58 @@ export async function cancelOrder(orderId: string, opts: { reason: string; actor
   return outcome;
 }
 
+/** The cancellation itself. The caller must hold the order lock. */
+async function cancelOrderTx(tx: Tx, orderId: string, opts: { reason: string; actorId: string | null; internal?: boolean; byCustomer?: boolean }) {
+  const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, reservations: { where: { releasedAt: null } }, payments: true } });
+  if (!CANCELLABLE.includes(o.status)) {
+    throw new OrderError(opts.byCustomer ? "This order has already been packed or shipped, so it can't be cancelled. You can request a return after delivery." : `Orders in status ${o.status} can't be cancelled.`);
+  }
+  // Holds (unpaid online orders) → release. Sold stock (COD or paid) → return to stock.
+  for (const r of o.reservations) {
+    await tx.$executeRaw`UPDATE "InventoryItem" SET "reserved" = GREATEST("reserved" - ${r.quantity}, 0), "updatedAt" = now() WHERE "id" = ${r.inventoryId}`;
+    await tx.inventoryReservation.update({ where: { id: r.id }, data: { releasedAt: new Date() } });
+  }
+  const sold = o.status !== "PENDING_PAYMENT";
+  if (sold) {
+    for (const i of o.items) {
+      if (!i.variantId) continue;
+      const rows = await tx.$queryRaw<{ id: string; onHand: number }[]>`
+        UPDATE "InventoryItem" SET "onHand" = "onHand" + ${i.quantity}, "updatedAt" = now() WHERE "variantId" = ${i.variantId} RETURNING "id", "onHand"`;
+      if (rows[0]) await tx.inventoryTransaction.create({ data: { inventoryId: rows[0].id, delta: i.quantity, onHandAfter: rows[0].onHand, reason: InventoryReason.RELEASE, refType: "Order", refId: o.id, note: "Order cancelled" } });
+    }
+    if (o.couponCode) {
+      const c = await tx.coupon.findUnique({ where: { code: o.couponCode } });
+      if (c) {
+        const del = await tx.couponRedemption.deleteMany({ where: { couponId: c.id, orderId: o.id } });
+        if (del.count) await tx.coupon.update({ where: { id: c.id }, data: { usedCount: { decrement: 1 } } });
+      }
+    }
+  }
+  await restoreGiftCardsForOrder(tx, o.id);
+  await refundOrderPoints(tx, o.id);
+  // An unpaid Razorpay order can still be paid from an open checkout window: mark it so a late payment is refunded, not accepted.
+  await tx.payment.updateMany({ where: { orderId: o.id, provider: "razorpay", status: { in: ["PENDING", "AUTHORIZED"] } }, data: { status: "FAILED", failureReason: "Order cancelled" } });
+  const captured = o.payments.find((p) => p.provider === "razorpay" && (p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED") && p.providerPaymentId);
+  let refundId: string | null = null;
+  if (captured) {
+    const refundable = captured.amount - captured.refundedAmount;
+    if (refundable > 0) {
+      const r = await tx.refund.create({ data: { orderId: o.id, paymentId: captured.id, amount: refundable, currency: captured.currency, method: "original", status: "PENDING", reason: opts.reason, idempotencyKey: `cancel:${o.id}`, actorId: opts.actorId } });
+      refundId = r.id;
+    }
+  }
+  await tx.order.update({ where: { id: o.id }, data: { status: "CANCELLED", cancelledAt: new Date(), paymentStatus: captured ? (o.paymentStatus === "PENDING" ? "CAPTURED" : o.paymentStatus) : o.paymentStatus === "PENDING" ? "FAILED" : o.paymentStatus } });
+  await tx.orderEvent.create({ data: { orderId: o.id, status: "CANCELLED", message: opts.internal ? opts.reason : `Cancelled: ${opts.reason}`, actorId: opts.actorId } });
+  await syncProductsForOrder(tx, o.id);
+  return { refundId, email: o.email, sold };
+}
+
 export async function processRefund(refundId: string) {
   const r = await db.refund.findUniqueOrThrow({ where: { id: refundId }, include: { payment: true } });
   if (r.status === "SUCCEEDED" || !r.payment?.providerPaymentId) return r;
-  await db.refund.update({ where: { id: r.id }, data: { status: "PROCESSING" } });
+  // Atomic claim so an admin retry and an automatic refund can't both send it (and double-count refundedAmount).
+  const claimed = await db.refund.updateMany({ where: { id: r.id, status: { in: ["PENDING", "FAILED"] } }, data: { status: "PROCESSING" } });
+  if (claimed.count === 0) return db.refund.findUniqueOrThrow({ where: { id: r.id } });
   try {
     const res = await refundRazorpayPayment(r.payment.providerPaymentId, r.amount, r.idempotencyKey, { order_id: r.orderId });
     return db.$transaction(async (tx) => {
@@ -368,7 +443,7 @@ export async function processRefund(refundId: string) {
   } catch (err) {
     await db.refund.update({ where: { id: r.id }, data: { status: "FAILED" } });
     const ord = await db.order.findUniqueOrThrow({ where: { id: r.orderId }, select: { status: true } });
-    await db.orderEvent.create({ data: { orderId: r.orderId, status: ord.status, isPublic: false, message: `⚠ Refund failed: ${err instanceof Error ? err.message : "unknown error"}. Retry from the admin.` } });
+    await db.orderEvent.create({ data: { orderId: r.orderId, status: ord.status, isPublic: false, message: `⚠ Refund failed: ${err instanceof Error ? err.message.slice(0, 200) : "unknown error"}. Retry from the admin.` } });
     return db.refund.findUniqueOrThrow({ where: { id: r.id } });
   }
 }
@@ -393,6 +468,7 @@ export function nextStatuses(s: OrderStatus): OrderStatus[] {
 
 export async function updateOrderStatus(orderId: string, to: OrderStatus, opts: { actorId: string | null; message?: string; carrier?: string; trackingNumber?: string; trackingUrl?: string; labelUrl?: string; providerRef?: string; location?: string }) {
   await db.$transaction(async (tx) => {
+    await lockOrder(tx, orderId);
     const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { shipments: true, payments: true } });
     if (!nextStatuses(o.status).includes(to)) throw new OrderError(`Can't move an order from ${o.status} to ${to}.`);
     if (to === "SHIPPED") {
@@ -444,7 +520,7 @@ async function sendOrderConfirmation(orderId: string, token: string | null) {
     const { appUrl } = await import("@/lib/utils");
     const { formatMoney } = await import("@/lib/money");
     const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
-    const link = appUrl(`/order/${o.number}${token ? `?t=${encodeURIComponent(token)}` : ""}`);
+    const link = appUrl(token ? `/order/${o.number}/open?t=${encodeURIComponent(token)}` : `/order/${o.number}`);
     const rows = o.items.map((i) => `<tr><td style="padding:4px 0">${esc(i.productName)} <span style="color:#888">(${esc(i.variantTitle)}) × ${i.quantity}</span></td><td align="right">${formatMoney(i.total, o.currency)}</td></tr>`).join("");
     await sendEmail({
       to: o.email,
@@ -464,13 +540,13 @@ async function sendOrderConfirmation(orderId: string, token: string | null) {
 
 async function sendStatusEmail(orderId: string, status: OrderStatus) {
   try {
-    const { sendEmail, emailLayout, button } = await import("@/server/email");
+    const { sendEmail, emailLayout, button, esc } = await import("@/server/email");
     const { appUrl } = await import("@/lib/utils");
     const { ORDER_STATUS_LABEL } = await import("@/lib/checkout");
     const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { shipments: { take: 1, orderBy: { createdAt: "desc" } } } });
     const label = ORDER_STATUS_LABEL[status] ?? status;
     const s = o.shipments[0];
-    const extra = status === "SHIPPED" && s ? `<p>Courier: ${s.carrier} · Tracking number: <b>${s.trackingNumber}</b></p>` : "";
+    const extra = status === "SHIPPED" && s ? `<p>Courier: ${esc(s.carrier ?? "")} · Tracking number: <b>${esc(s.trackingNumber ?? "")}</b></p>` : "";
     await sendEmail({
       to: o.email,
       userId: o.userId,

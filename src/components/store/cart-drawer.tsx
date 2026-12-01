@@ -46,7 +46,8 @@ export function CartDrawer() {
   }, [cartOpen, setCartOpen]);
 
   return (
-    <div className={cn("fixed inset-0 z-[80]", cartOpen ? "visible" : "invisible")} aria-hidden={!cartOpen}>
+    // inert when closed: not focusable, not painted; the body below only renders while open.
+    <div className={cn("fixed inset-0 z-[80]", cartOpen ? "visible" : "invisible")} aria-hidden={!cartOpen} inert={!cartOpen}>
       <div className={cn("absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300", cartOpen ? "opacity-100" : "opacity-0")} onClick={() => setCartOpen(false)} />
       <aside
         role="dialog"
@@ -63,7 +64,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {!view && !error && (
+        {cartOpen && !view && !error && (
           <div className="space-y-4 p-5">
             {[0, 1].map((i) => (
               <div key={i} className="flex gap-3">

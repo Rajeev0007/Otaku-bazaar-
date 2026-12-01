@@ -52,7 +52,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {TABS.map(([label, ss]) => (
-          <Link key={label} href={`/admin/orders?tab=${encodeURIComponent(label)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === label ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
+          <Link prefetch={false} key={label} href={`/admin/orders?tab=${encodeURIComponent(label)}`} className={`rounded-full px-3 py-1.5 text-sm ${tab[0] === label ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}>
             {label} <span className="opacity-60">{n(ss)}</span>
           </Link>
         ))}
@@ -63,13 +63,13 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
           const a = o.shippingAddress as { fullName?: string; city?: string };
           return (
             <tr key={o.id} className="hover:bg-surface-2/50">
-              <td className="px-4 py-3"><Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:underline">{o.number}</Link></td>
+              <td className="px-4 py-3"><Link prefetch={false} href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:underline">{o.number}</Link></td>
               <td className="px-4 py-3">{a.fullName}<span className="block text-xs text-muted">{o.email} · {a.city}</span></td>
               <td className="px-4 py-3 text-xs">{ORDER_STATUS_LABEL[o.status]}</td>
               <td className="px-4 py-3 text-xs">{o.paymentMethod === "cod" ? "COD" : "Online"} · <span className="text-muted">{o.paymentStatus.toLowerCase()}</span></td>
               <td className="px-4 py-3 tabular-nums">{o._count.items}</td>
               <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums">{formatMoney(o.grandTotal, o.currency)}</td>
-              <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{o.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
             </tr>
           );
         })}

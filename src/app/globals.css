@@ -118,6 +118,11 @@
   @media (min-width: 1280px) { .container-page { padding-inline: 2.5rem; } }
 
   .glass { background: var(--glass); backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); }
+  /* Phones: a live blur behind the sticky header and tab bar is re-computed every frame while the page or an
+     animated background moves, which makes scrolling stutter. Use a nearly solid bar instead. */
+  @media (max-width: 767px), (prefers-reduced-transparency: reduce) {
+    .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); }
+  }
   .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: var(--animate-shimmer); }
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -309,6 +314,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
     mask-image: radial-gradient(circle at 72% 45%, transparent 18%, #000 60%);
     -webkit-mask-image: radial-gradient(circle at 72% 45%, transparent 18%, #000 60%);
     animation: speedlines 14s linear infinite;
+    will-change: transform; /* rotate on the GPU instead of repainting the gradient each frame */
+  }
+  @media (max-width: 767px) {
+    [data-anime] .anime-hero-deco::before { animation: none; }
   }
   [data-anime] .anime-hero-deco::after {
     content: var(--kanji); position: absolute; right: 4%; bottom: -6%; font-size: min(38vw, 22rem); line-height: 1; font-weight: 900;

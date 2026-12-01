@@ -29,14 +29,14 @@ export function ProductCard({ product, priority, layout = "grid", className }: {
   if (layout === "list") {
     return (
       <article className={cn("group relative flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-3 transition hover:border-line-strong sm:gap-6", className)}>
-        <Link href={href} className="relative aspect-[4/5] w-32 shrink-0 overflow-hidden rounded-2xl bg-surface-2 sm:w-44">
+        <Link prefetch={false} href={href} className="relative aspect-[4/5] w-32 shrink-0 overflow-hidden rounded-2xl bg-surface-2 sm:w-44">
           {img && <ProductImage src={img.url} alt={img.alt} fill sizes="176px" className="object-cover transition duration-700 group-hover:scale-105" />}
           {badge && <div className="absolute left-2 top-2">{badge}</div>}
         </Link>
         <div className="flex min-w-0 flex-1 flex-col py-1">
           {product.franchise && <p className="eyebrow mb-1">{product.franchise.name}</p>}
           <h3 className="line-clamp-2 font-medium">
-            <Link href={href} className="after:absolute after:inset-0 after:content-['']">{product.name}</Link>
+            <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:content-['']">{product.name}</Link>
           </h3>
           <p className="mt-1 text-xs text-muted">{product.category.name}</p>
           {product.ratingCount > 0 && <Rating value={product.ratingAvg} count={product.ratingCount} className="mt-2" />}
@@ -83,7 +83,7 @@ export function ProductCard({ product, priority, layout = "grid", className }: {
           )}
         </div>
         <h3 className="mt-1 line-clamp-2 text-[0.92rem] font-medium leading-snug">
-          <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+          <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {product.name}
           </Link>
         </h3>
@@ -100,13 +100,3 @@ export function ProductCard({ product, priority, layout = "grid", className }: {
   );
 }
 
-export function ProductCardSkeleton() {
-  return (
-    <div>
-      <div className="skeleton aspect-[4/5] rounded-[var(--radius-card)]" />
-      <div className="skeleton mt-3 h-3 w-1/3 rounded" />
-      <div className="skeleton mt-2 h-4 w-4/5 rounded" />
-      <div className="skeleton mt-2 h-4 w-1/4 rounded" />
-    </div>
-  );
-}
