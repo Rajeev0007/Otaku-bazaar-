@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { StoreSettings } from "@/server/settings";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { saveSettingsAction } from "@/app/admin/actions";
 import { THEMES, type ThemeId } from "@/lib/themes";
@@ -24,6 +24,13 @@ const SOCIALS = [
   ["whatsapp", "WhatsApp channel/number", "+91… or link"],
   ["pinterest", "Pinterest", "profile"],
   ["linkedin", "LinkedIn", "https://linkedin.com/…"],
+] as const;
+
+const INTRO_CHOICES = [
+  ["curtain", "Curtain", "Your logo, then the cover lifts like a shop shutter"],
+  ["shutter", "Panel split", "The cover splits top and bottom, like a manga panel break"],
+  ["ink", "Ink slash", "A diagonal cut in your accent colour wipes it away"],
+  ["fade", "Fade", "Logo, then a simple fade"],
 ] as const;
 
 const rupees = (paise: number) => String(paise / 100);
@@ -82,7 +89,12 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
     remindersOn: initial.cartReminders.enabled,
     reminderHours: String(initial.cartReminders.delayHours),
     reminderCoupon: initial.cartReminders.couponCode,
+    introOn: initial.intro.enabled,
+    introText: initial.intro.text,
+    introSub: initial.intro.subtext,
+    introLogo: initial.intro.showLogo,
   });
+  const [intro, setIntro] = useState({ style: initial.intro.style, speed: initial.intro.speed, frequency: initial.intro.frequency });
   const [background, setBackground] = useState<BackgroundState>(initial.appearance.background);
   const [intlCountries, setIntlCountries] = useState<string[]>(initial.international.countries);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +138,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
         appearance: { theme: s.theme, shopperChoice: s.shopperChoice, wallpapers: s.wallpapers, background },
         security: { requireStaffTwoStep: s.requireStaffTwoStep },
         international: { enabled: s.intlOn, countries: intlCountries, rate: paise(s.intlRate), freeOver: paise(s.intlFreeOver), minDays: Number(s.intlMin) || 7, maxDays: Math.max(Number(s.intlMin) || 7, Number(s.intlMax) || 21), note: s.intlNote },
+        intro: { enabled: s.introOn, style: intro.style, speed: intro.speed, frequency: intro.frequency, text: s.introText.trim(), subtext: s.introSub.trim(), showLogo: s.introLogo },
         cartReminders: { enabled: s.remindersOn, delayHours: Math.min(72, Math.max(1, Number(s.reminderHours) || 4)), couponCode: s.reminderCoupon.trim().toUpperCase() },
       });
       if (!r.ok) return setError(r.error + (r.fieldErrors ? ` ${Object.entries(r.fieldErrors).map(([k, v]) => `${k}: ${v}`).join(", ")}` : ""));
@@ -163,6 +176,42 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
         </div>
         <p className="text-xs text-muted">Animations switch off automatically for visitors who turn on &quot;reduce motion&quot; on their device, and pause when the tab isn&apos;t visible.</p>
         <BackgroundEditor value={background} onChange={setBackground} />
+      </section>
+      <section className={`${box} lg:col-span-2`}>
+        <div>
+          <h2 className="font-semibold">Opening animation</h2>
+          <p className="mt-1 text-xs text-muted">A short intro with your logo when someone arrives. It uses the visitor&apos;s theme colours, can be skipped with a tap, and never plays for people who turn on &quot;reduce motion&quot;. Save, then use Preview.</p>
+        </div>
+        <Checkbox label="Show the opening animation" checked={s.introOn} onChange={set("introOn")} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Animation style">
+          {INTRO_CHOICES.map(([id, name, desc]) => (
+            <button key={id} type="button" role="radio" aria-checked={intro.style === id} onClick={() => setIntro((x) => ({ ...x, style: id }))} className={cn("rounded-xl border p-3 text-left transition", intro.style === id ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong")}>
+              <span className="block text-sm font-semibold">{name}</span>
+              <span className="mt-0.5 block text-xs text-muted">{desc}</span>
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Big text" htmlFor="it" hint="Empty = your store name"><Input id="it" value={s.introText} onChange={set("introText")} maxLength={60} placeholder={s.name} /></Field>
+          <Field label="Small text (optional)" htmlFor="is"><Input id="is" value={s.introSub} onChange={set("introSub")} maxLength={80} placeholder="Anime merch · India" /></Field>
+          <Field label="Speed" htmlFor="isp">
+            <Select id="isp" value={intro.speed} onChange={(e) => setIntro((x) => ({ ...x, speed: e.target.value as typeof x.speed }))}>
+              <option value="quick">Quick (1 s)</option>
+              <option value="normal">Normal (1.6 s)</option>
+              <option value="slow">Slow (2.4 s)</option>
+            </Select>
+          </Field>
+          <Field label="How often" htmlFor="ifq">
+            <Select id="ifq" value={intro.frequency} onChange={(e) => setIntro((x) => ({ ...x, frequency: e.target.value as typeof x.frequency }))}>
+              <option value="session">Once per visit (recommended)</option>
+              <option value="always">Every time a page is opened</option>
+            </Select>
+          </Field>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+          <Checkbox label="Show the logo" checked={s.introLogo} onChange={set("introLogo")} />
+          <a href="/?intro=preview" target="_blank" rel="noopener" className="text-xs font-medium text-accent hover:underline">Preview the saved animation ↗</a>
+        </div>
       </section>
       <section className={box}>
         <h2 className="font-semibold">Brand</h2>

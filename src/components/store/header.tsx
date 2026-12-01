@@ -12,6 +12,9 @@ export async function Header() {
         storeName={settings.name}
         logoUrl={settings.logoUrl}
         themePicker={settings.appearance.shopperChoice}
+        links={settings.navigation.header}
+        shopMenu={settings.navigation.shopMenu}
+        animeMenu={settings.navigation.animeMenu}
         wallpapers={settings.appearance.wallpapers}
         categories={nav.categories}
         franchises={nav.franchises}

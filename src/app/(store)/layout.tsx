@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getSetupState } from "@/server/setup";
+import { SiteIntro } from "@/components/store/site-intro";
 
 // Every storefront page depends on the visitor (cart, session) and on setup state, so never prerender.
 export const dynamic = "force-dynamic";
@@ -50,6 +51,17 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <ShopperProvider initial={shopper}>
       {/* Applies the store/shopper theme before the page paints. */}
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
+      {/* Always rendered so Admin → Preview works while it's switched off; the script decides if it plays. */}
+      <SiteIntro
+          enabled={settings.intro.enabled}
+          nonce={nonce}
+          style={settings.intro.style}
+          speed={settings.intro.speed}
+          frequency={settings.intro.frequency}
+          title={settings.intro.text || settings.name}
+          subtitle={settings.intro.subtext}
+          logoUrl={settings.intro.showLogo ? settings.logoUrl : null}
+      />
       {settings.appearance.background.enabled && <LiveBackground config={settings.appearance.background} />}
       <ThemeRuntime
         defaultTheme={settings.appearance.theme}

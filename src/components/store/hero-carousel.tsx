@@ -34,7 +34,7 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
       onBlur={() => setPaused(false)}
     >
       <div
-        className="anime-hero-frame relative h-[58vh] min-h-[420px] max-h-[720px] sm:min-h-[480px] overflow-hidden rounded-[1.75rem] bg-surface sm:h-[62vh]"
+        className="anime-hero-frame relative h-[58vh] min-h-[420px] max-h-[720px] sm:min-h-[480px] overflow-hidden rounded-[calc(var(--radius-card)+0.25rem)] bg-surface sm:h-[62vh]"
         onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
         onTouchEnd={(e) => {
           if (touch.current === null) return;
@@ -59,10 +59,10 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
               {s.subtitle && <p className={cn("mt-4 max-w-md text-base text-white/75 sm:text-lg", idx === i && "animate-fade-up [animation-delay:160ms]")}>{s.subtitle}</p>}
               {s.ctaHref && (
                 <div className={cn("mt-8 flex flex-wrap gap-3", idx === i && "animate-fade-up [animation-delay:240ms]")}>
-                  <Link prefetch={false} href={s.ctaHref} tabIndex={idx === i ? 0 : -1} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black transition hover:bg-white/90">
+                  <Link prefetch={false} href={s.ctaHref} tabIndex={idx === i ? 0 : -1} className="inline-flex h-12 items-center gap-2 rounded-[var(--radius-btn)] bg-white px-6 text-sm font-semibold text-black transition hover:bg-white/90">
                     {s.ctaLabel ?? "Shop now"} <Icon name="arrow-right" size={16} />
                   </Link>
-                  <Link prefetch={false} href="/shop?new=1&sort=newest" tabIndex={idx === i ? 0 : -1} className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/10">
+                  <Link prefetch={false} href="/shop?new=1&sort=newest" tabIndex={idx === i ? 0 : -1} className="inline-flex h-12 items-center rounded-[var(--radius-btn)] border border-white/30 px-6 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/10">
                     New arrivals
                   </Link>
                 </div>

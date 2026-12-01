@@ -32,10 +32,13 @@ export async function Footer() {
             </div>
           )}
         </div>
-        <FooterCol title="Shop" links={[["/shop", "All products"], ...nav.categories.slice(0, 6).map((c) => [`/c/${c.slug}`, c.name] as [string, string]), ["/shop?sale=1", "Sale"]]} />
-        <FooterCol title="Anime" links={[...nav.franchises.slice(0, 7).map((f) => [`/anime/${f.slug}`, f.name] as [string, string]), ["/anime", "All series"]]} />
-        <FooterCol title="Help" links={[["/support", "Help & support"], ["/pages/contact", "Contact us"], ["/track", "Track your order"], ["/pages/shipping-policy", "Shipping"], ["/pages/returns-policy", "Returns & refunds"], ["/pages/cancellation-policy", "Cancellations"], ["/pages/payment-policy", "Payments"], ["/pages/grievance-redressal", "Grievance redressal"], ["/account", "My account"]]} />
-        <FooterCol title="Company" links={[["/pages/about", "About us"], ["/blog", "Blog"], ["/pages/privacy-policy", "Privacy policy"], ["/pages/terms", "Terms & conditions"], ["/pages/cookie-policy", "Cookie policy"], ["/pages/disclaimer", "Disclaimer"], ["/pages/intellectual-property", "IP policy"]]} />
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:col-span-8">
+        {s.navigation.footer.map((col) => {
+          const auto: [string, string][] =
+            col.auto === "categories" ? nav.categories.slice(0, 6).map((c) => [`/c/${c.slug}`, c.name]) : col.auto === "anime" ? nav.franchises.slice(0, 7).map((f) => [`/anime/${f.slug}`, f.name]) : [];
+          return <FooterCol key={col.title} title={col.title} links={[...auto, ...col.links.map((l) => [l.href, l.label] as [string, string])]} />;
+        })}
+        </div>
       </div>
       {(s.business.legalName || s.grievanceOfficer.name) && (
         <div className="border-t border-line">
@@ -127,14 +130,18 @@ function socialHref(kind: (typeof SOCIAL_LABELS)[number][0], v: string) {
 
 function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
-    <div className="lg:col-span-2">
+    <div className="min-w-0">
       <p className="mb-4 text-sm font-semibold">{title}</p>
       <ul className="space-y-2.5 text-sm text-muted">
         {links.map(([href, label]) => (
-          <li key={href}>
-            <Link prefetch={false} href={href} className="transition hover:text-fg">
-              {label}
-            </Link>
+          <li key={`${href}${label}`}>
+            {/^https:\/\//.test(href) ? (
+              <a href={href} target="_blank" rel="noopener noreferrer" className="transition hover:text-fg">{label}</a>
+            ) : (
+              <Link prefetch={false} href={href} className="transition hover:text-fg">
+                {label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

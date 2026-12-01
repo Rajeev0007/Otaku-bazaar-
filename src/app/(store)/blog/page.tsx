@@ -51,7 +51,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.coverUrl} alt="" loading={i < 3 ? "eager" : "lazy"} className="aspect-[16/9] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
                 ) : (
-                  <div className="grid aspect-[16/9] place-items-center bg-gradient-to-br from-accent-soft to-surface-3 text-4xl font-black text-accent/40">OB</div>
+                  <div className="grid aspect-[16/9] place-items-center bg-surface-2 text-4xl font-black text-accent/40">OB</div>
                 )}
               </Link>
               <div className="mt-4">

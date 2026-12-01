@@ -5,20 +5,10 @@ import { ActionButton, ConfirmButton, SimpleForm } from "@/components/admin/simp
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { ProductImage } from "@/components/store/product-image";
-import { deleteBannerAction, saveBannerAction, updateSectionAction } from "@/app/admin/actions";
+import { addSectionAction, deleteBannerAction, deleteSectionAction, saveBannerAction, updateRailAction, updateSectionAction } from "@/app/admin/actions";
+import { RAIL_SOURCE_LABELS, RAIL_SOURCES, SECTION_LABELS, SECTION_TYPES } from "@/lib/homepage-sections";
 
-const LABELS: Record<string, string> = {
-  HERO: "Hero banners",
-  CATEGORIES: "Shop by category",
-  FRANCHISES: "Shop by anime",
-  PRODUCT_RAIL: "Product rail",
-  COLLECTIONS: "Featured collections",
-  PROMO_BANNER: "Promo banner",
-  REVIEWS: "Customer reviews",
-  RECENTLY_VIEWED: "Recently viewed",
-  VALUE_PROPS: "Shipping / returns highlights",
-  NEWSLETTER: "Newsletter signup",
-};
+const LABELS: Record<string, string> = SECTION_LABELS;
 
 export default async function HomepageAdmin() {
   await requireStaff("content.write", "/admin/homepage");
@@ -27,7 +17,7 @@ export default async function HomepageAdmin() {
 
   return (
     <>
-      <PageHeader title="Homepage" description="Reorder, rename or hide sections, and manage banners. Changes go live immediately." />
+      <PageHeader title="Homepage" description="Add, remove, reorder, rename or hide sections, and manage banners. Changes go live immediately." />
       <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
         <Card title="Sections">
           <ul className="divide-y divide-line">
@@ -50,8 +40,22 @@ export default async function HomepageAdmin() {
                   <ActionButton action={updateSectionAction.bind(null, s.id, { isActive: !s.isActive })} className={`rounded-full px-3 py-1 text-xs font-medium ${s.isActive ? "bg-success/15 text-success" : "bg-surface-3 text-muted"}`}>
                     {s.isActive ? "Visible" : "Hidden"}
                   </ActionButton>
+                  <ConfirmButton action={deleteSectionAction.bind(null, s.id)} label="Remove" confirmText={`Remove “${s.title || LABELS[s.type] || s.type}” from the homepage? You can add it again later.`} />
                 </div>
-                {!["HERO", "PROMO_BANNER", "VALUE_PROPS"].includes(s.type) && (
+                {s.type === "PRODUCT_RAIL" && (
+                  <details className="ml-12 mt-2">
+                    <summary className="cursor-pointer text-xs text-muted hover:text-fg">Edit rail</summary>
+                    <SimpleForm action={updateRailAction.bind(null, s.id)} className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <Input name="title" defaultValue={s.title ?? ""} placeholder="Title" aria-label="Title" required />
+                      <Input name="subtitle" defaultValue={s.subtitle ?? ""} placeholder="Subtitle (optional)" aria-label="Subtitle" />
+                      <Select name="source" defaultValue={String((s.config as { source?: string })?.source ?? "trending")} aria-label="Which products">
+                        {RAIL_SOURCES.map((r) => <option key={r} value={r}>{RAIL_SOURCE_LABELS[r]}</option>)}
+                      </Select>
+                      <Input name="href" defaultValue={String((s.config as { href?: string })?.href ?? "")} placeholder="“View all” link, e.g. /shop?sort=trending" aria-label="View all link" />
+                    </SimpleForm>
+                  </details>
+                )}
+                {!["HERO", "PROMO_BANNER", "VALUE_PROPS", "PRODUCT_RAIL"].includes(s.type) && (
                   <details className="ml-12 mt-2">
                     <summary className="cursor-pointer text-xs text-muted hover:text-fg">Edit heading</summary>
                     <SimpleForm action={updateSectionAction.bind(null, s.id)} className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -63,6 +67,25 @@ export default async function HomepageAdmin() {
               </li>
             ))}
           </ul>
+          {!sections.length && <p className="py-6 text-center text-sm text-muted">No sections yet. Add one below.</p>}
+          <details className="mt-4 rounded-xl border border-dashed border-line p-3">
+            <summary className="cursor-pointer text-sm font-medium">+ Add section</summary>
+            <SimpleForm action={addSectionAction} submitLabel="Add section" className="mt-3 grid gap-3 sm:grid-cols-2" resetOnSuccess>
+              <Field label="Type" htmlFor="ns-type" className="sm:col-span-2">
+                <Select id="ns-type" name="type" defaultValue="PRODUCT_RAIL">
+                  {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTION_LABELS[t]}</option>)}
+                </Select>
+              </Field>
+              <Field label="Title" htmlFor="ns-title" hint="Needed for product rails"><Input id="ns-title" name="title" placeholder="New this week" /></Field>
+              <Field label="Subtitle (optional)" htmlFor="ns-sub"><Input id="ns-sub" name="subtitle" /></Field>
+              <Field label="Products (product rails)" htmlFor="ns-src">
+                <Select id="ns-src" name="source" defaultValue="trending">
+                  {RAIL_SOURCES.map((r) => <option key={r} value={r}>{RAIL_SOURCE_LABELS[r]}</option>)}
+                </Select>
+              </Field>
+              <Field label="“View all” link (product rails)" htmlFor="ns-href"><Input id="ns-href" name="href" placeholder="/shop?new=1" /></Field>
+            </SimpleForm>
+          </details>
         </Card>
 
         <Card title="Banners" description="Hero banners rotate at the top of the homepage; the promo banner appears mid-page.">

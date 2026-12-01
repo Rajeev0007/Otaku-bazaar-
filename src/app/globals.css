@@ -205,9 +205,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   --accent-soft: rgb(255 122 26 / 0.15);
   --gold: #f4c25b;
   --glass: rgb(23 18 15 / 0.76);
-  --glow: 0 0 0 1px rgb(255 122 26 / 0.35), 0 12px 40px -12px rgb(255 122 26 / 0.55);
+  --glow: 0 0 0 1px rgb(255 122 26 / 0.55), 0 14px 28px -18px rgb(0 0 0 / 0.9);
   --kanji: "忍";
-  --wash: radial-gradient(1200px 600px at 85% -10%, rgb(255 122 26 / 0.16), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgb(63 143 78 / 0.12), transparent 60%);
+  --wash: none; /* flat background: soft colour blobs read as generic/AI-made */
   color-scheme: dark;
 }
 
@@ -227,9 +227,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   --accent-soft: rgb(139 92 246 / 0.16);
   --gold: #c4b5fd;
   --glass: rgb(15 13 28 / 0.74);
-  --glow: 0 0 0 1px rgb(139 92 246 / 0.4), 0 14px 44px -12px rgb(99 102 241 / 0.65);
+  --glow: 0 0 0 1px rgb(139 92 246 / 0.6), 0 14px 28px -18px rgb(0 0 0 / 0.9);
   --kanji: "呪";
-  --wash: radial-gradient(1100px 600px at 90% -10%, rgb(139 92 246 / 0.2), transparent 60%), radial-gradient(900px 600px at 0% 100%, rgb(37 99 235 / 0.16), transparent 60%);
+  --wash: none; /* flat background: soft colour blobs read as generic/AI-made */
   color-scheme: dark;
 }
 
@@ -249,9 +249,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   --accent-soft: rgb(255 126 182 / 0.15);
   --gold: #ffd6a5;
   --glass: rgb(29 17 26 / 0.76);
-  --glow: 0 0 0 1px rgb(255 126 182 / 0.35), 0 12px 40px -12px rgb(255 126 182 / 0.5);
+  --glow: 0 0 0 1px rgb(255 126 182 / 0.55), 0 14px 28px -18px rgb(0 0 0 / 0.9);
   --kanji: "桜";
-  --wash: radial-gradient(1000px 520px at 80% -10%, rgb(255 126 182 / 0.16), transparent 60%), radial-gradient(800px 500px at 10% 110%, rgb(192 132 252 / 0.12), transparent 60%);
+  --wash: none; /* flat background: soft colour blobs read as generic/AI-made */
   color-scheme: dark;
 }
 
@@ -271,9 +271,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   --accent-soft: rgb(0 229 255 / 0.13);
   --gold: #ffe45c;
   --glass: rgb(11 14 22 / 0.74);
-  --glow: 0 0 0 1px rgb(0 229 255 / 0.45), 0 0 28px -4px rgb(0 229 255 / 0.55), 0 0 60px -20px rgb(255 43 214 / 0.6);
+  --glow: 0 0 0 1px rgb(0 229 255 / 0.6), 0 0 14px -6px rgb(0 229 255 / 0.6);
   --kanji: "電";
-  --wash: radial-gradient(900px 500px at 100% 0%, rgb(255 43 214 / 0.14), transparent 60%), radial-gradient(900px 500px at 0% 100%, rgb(0 229 255 / 0.12), transparent 60%);
+  --wash: none; /* flat background: soft colour blobs read as generic/AI-made */
   --radius-card: 0.75rem;
   color-scheme: dark;
 }
@@ -309,8 +309,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   /* Soft colour wash behind everything (the canvas wallpaper sits on top of it). */
   [data-anime] body { background: var(--wash), var(--bg); background-attachment: fixed; }
 
-  /* Primary buttons get a two-tone gradient and glow. */
-  [data-anime] .btn-primary { background: linear-gradient(120deg, var(--accent), var(--accent-2)); box-shadow: var(--glow); }
+  /* Primary buttons: one solid accent colour with a hard edge (no two-tone gradient or glow). */
+  [data-anime] .btn-primary { background: var(--accent); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18); }
   [data-anime="manga"] .btn-primary { background: var(--accent); border: 2px solid #0b0b0b; }
   [data-anime="manga"] .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 0 #0b0b0b; }
 
@@ -318,12 +318,12 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   [data-anime] .section-title { position: relative; display: inline-block; padding-bottom: 0.35rem; }
   [data-anime] .section-title::after {
     content: ""; position: absolute; left: -0.15rem; right: 15%; bottom: 0; height: 0.42rem; border-radius: 999px 40% 999px 30%;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2) 70%, transparent);
-    transform: skewX(-18deg); opacity: 0.85;
+    background: var(--accent);
+    transform: skewX(-18deg); opacity: 0.9;
   }
   [data-anime="manga"] .section-title { font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
   [data-anime="manga"] .section-title::after { background: #0b0b0b; height: 0.28rem; right: 30%; }
-  [data-anime="neon"] .section-title { text-shadow: 0 0 18px rgb(0 229 255 / 0.45); }
+
 
   /* Eyebrow labels become little "sticker" tags. */
   [data-anime] .eyebrow { color: var(--accent); }
@@ -357,13 +357,11 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   }
   [data-anime="manga"] .anime-hero-deco::before { background: repeating-conic-gradient(from 0deg at 72% 45%, rgb(0 0 0 / 0.16) 0deg 1deg, transparent 1deg 6deg); }
   [data-anime="manga"] .anime-hero-deco::after { color: rgb(255 255 255 / 0.22); }
-  [data-anime="neon"] .anime-hero-deco::after { color: color-mix(in srgb, var(--accent) 22%, transparent); text-shadow: 0 0 18px var(--accent), 0 0 40px var(--accent-2); animation: neon-flicker 6s steps(1) infinite; }
+  [data-anime="neon"] .anime-hero-deco::after { color: color-mix(in srgb, var(--accent) 22%, transparent); text-shadow: 0 0 12px var(--accent); animation: neon-flicker 6s steps(1) infinite; }
   [data-anime] .anime-hero-frame { box-shadow: var(--glow); }
   [data-anime="manga"] .anime-hero-frame { border: 3px solid #0b0b0b; box-shadow: 6px 6px 0 0 #0b0b0b; }
 
   /* Page heading accent on listing/product pages. */
-  [data-anime] h1 { text-shadow: 0 2px 30px var(--accent-soft); }
-  [data-anime="manga"] h1 { text-shadow: none; }
 
   [data-anime] ::-webkit-scrollbar { width: 10px; height: 10px; }
   [data-anime] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; border: 2px solid var(--bg); }
@@ -401,10 +399,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
 [data-anime="liquid"] body::before {
   content: ""; position: fixed; inset: -20%; z-index: -30; pointer-events: none;
   background:
-    radial-gradient(38% 32% at 18% 22%, rgb(120 190 255 / 0.55), transparent 70%),
-    radial-gradient(34% 30% at 82% 18%, rgb(199 166 255 / 0.5), transparent 70%),
-    radial-gradient(40% 36% at 70% 85%, rgb(255 140 200 / 0.35), transparent 70%),
-    radial-gradient(36% 30% at 25% 80%, rgb(90 240 220 / 0.3), transparent 70%),
+    radial-gradient(42% 36% at 20% 18%, rgb(110 170 230 / 0.32), transparent 70%),
+    radial-gradient(40% 36% at 80% 82%, rgb(150 130 210 / 0.26), transparent 70%),
     #0b0d17;
   /* No CSS filter and translate-only motion: the layer is painted once and just slides on the GPU.
      (A blur filter plus scale/rotate re-rasterised it every frame and made scrolling stutter.) */
@@ -432,11 +428,11 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
     -webkit-backdrop-filter: blur(20px) saturate(160%);
   }
   [data-anime="liquid"] .glass { background: rgb(14 18 32 / 0.42); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08); }
-  [data-anime="liquid"] .btn-primary { background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(205 230 255 / 0.85)); color: #071422; box-shadow: inset 0 1px 0 #fff, 0 8px 22px -10px rgb(154 215 255 / 0.9); }
+  [data-anime="liquid"] .btn-primary { background: #eef4ff; color: #071422; box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.12); }
   [data-anime="liquid"] .anime-hero-deco { display: none; }
   [data-anime="liquid"] .anime-hero-frame { box-shadow: var(--glow); border: 1px solid rgb(255 255 255 / 0.18); }
-  [data-anime="liquid"] .section-title::after { background: linear-gradient(90deg, #fff, var(--accent) 50%, transparent); height: 0.18rem; transform: none; border-radius: 999px; }
-  [data-anime="liquid"] .eyebrow::before { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  [data-anime="liquid"] .section-title::after { background: var(--accent); height: 2px; right: 40%; transform: none; border-radius: 999px; opacity: 0.8; }
+  [data-anime="liquid"] .eyebrow::before { background: var(--accent); }
   [data-anime="liquid"] input, [data-anime="liquid"] select, [data-anime="liquid"] textarea { background-color: rgb(255 255 255 / 0.06); }
   /* Phones: same glass look without live blur (it stutters on scroll). */
   @media (max-width: 767px) {
@@ -469,19 +465,19 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   --glass: rgb(10 10 12 / 0.86);
   --glow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px rgb(220 226 232 / 0.14), 0 16px 40px -18px #000;
   --kanji: "鋼";
-  --wash: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px), radial-gradient(1200px 600px at 50% -10%, rgb(200 210 225 / 0.08), transparent 60%);
+  --wash: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px);
   --radius-card: 0.35rem;
   --radius-btn: 0.25rem;
   color-scheme: dark;
 }
 @layer components {
   [data-anime="metal"] h1, [data-anime="metal"] .section-title {
-    background: linear-gradient(180deg, #ffffff 0%, #c9ced6 38%, #6f747c 52%, #e6e9ee 70%, #9aa0a8 100%);
+    background: linear-gradient(180deg, #f4f6f8 0%, #f4f6f8 45%, #aab0b8 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
   }
-  [data-anime="metal"] .section-title::after { background: linear-gradient(90deg, #d9dde2, #5b6068 60%, transparent); height: 2px; transform: none; border-radius: 0; }
+  [data-anime="metal"] .section-title::after { background: #9aa0a8; height: 2px; right: 40%; transform: none; border-radius: 0; }
   [data-anime="metal"] .btn-primary {
-    background: linear-gradient(180deg, #f3f5f7 0%, #c4c9d0 45%, #9aa0a8 55%, #dfe3e8 100%);
+    background: linear-gradient(180deg, #eceff2, #c3c8cf);
     color: #0a0b0c; box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #6f747c, 0 6px 18px -10px #000;
   }
   [data-anime="metal"] .btn-primary:hover { filter: brightness(1.06); }
@@ -491,7 +487,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   }
   [data-anime="metal"] .anime-card:hover > :first-child { box-shadow: var(--glow); }
   [data-anime="metal"] .eyebrow { color: #c4c9d0; }
-  [data-anime="metal"] .eyebrow::before { background: linear-gradient(90deg, #fff, #6f747c); }
+  [data-anime="metal"] .eyebrow::before { background: #c9ced6; }
   [data-anime="metal"] .anime-hero-deco::before { background: repeating-linear-gradient(100deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px); animation: none; mask-image: linear-gradient(90deg, transparent 30%, #000); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); inset: 0; }
   /* Solid fill: background-clip:text punches holes where the glyph's contours overlap. */
   [data-anime="metal"] .anime-hero-deco::after { color: rgb(200 206 216 / 0.09); }
@@ -514,3 +510,60 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
   [data-anime] .eyebrow[data-jp]::after { content: attr(data-jp); font-family: var(--font-jp); font-weight: 400; font-stretch: normal; font-synthesis: none; letter-spacing: 0.05em; text-transform: none; color: var(--accent); opacity: 0.85; }
   [data-anime="liquid"] .eyebrow[data-jp]::after, [data-anime="metal"] .eyebrow[data-jp]::after { content: none; }
 }
+
+/* ───────────── Opening animation (Admin → Store settings → Opening animation) ─────────────
+   Server-rendered overlay in the store's own colours. A tiny inline script decides whether to play it
+   (once per visit, or every load) and sets html[data-intro]: "on" while it plays, "leaving" as it opens,
+   "done"/"off" afterwards. Without that script (or with reduced motion) it never shows. */
+.site-intro { display: none; }
+html[data-intro="on"] .site-intro, html[data-intro="leaving"] .site-intro {
+  display: block; position: fixed; inset: 0; z-index: 9999; overflow: hidden; cursor: pointer;
+  animation: intro-gone 0s linear var(--intro-t, 1600ms) forwards;
+}
+html[data-intro="on"], html[data-intro="leaving"] { overflow: hidden; }
+/* Page content waits for the intro, then rises in as it opens. */
+html[data-intro="on"] .animate-fade-up { animation-play-state: paused; }
+
+.site-intro__panel { position: absolute; inset: 0; background: var(--bg); will-change: transform; }
+.site-intro__panel--b { display: none; }
+.site-intro__mark {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+  padding: 1.5rem; text-align: center; color: var(--fg);
+  animation: intro-mark var(--intro-t, 1600ms) linear both;
+}
+.site-intro__logo { width: 4.5rem; height: 4.5rem; border-radius: 999px; object-fit: cover; }
+.site-intro__title { font-family: var(--font-display); font-stretch: 118%; font-weight: 800; font-size: clamp(1.6rem, 6vw, 3rem); letter-spacing: -0.02em; line-height: 1; }
+.site-intro__sub { font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.site-intro__bar { display: block; height: 3px; width: 4rem; background: var(--accent); transform-origin: left; animation: intro-bar var(--intro-t, 1600ms) linear both; }
+
+/* Curtain: the cover lifts up like a shop shutter. */
+.site-intro[data-style="curtain"] .site-intro__panel--a { animation: intro-lift var(--intro-t, 1600ms) linear both; }
+/* Shutter: the cover splits top and bottom (manga panel break). */
+.site-intro[data-style="shutter"] .site-intro__panel { inset: 0 0 50% 0; }
+.site-intro[data-style="shutter"] .site-intro__panel--b { display: block; inset: 50% 0 0 0; }
+.site-intro[data-style="shutter"] .site-intro__panel--a { animation: intro-lift var(--intro-t, 1600ms) linear both; }
+.site-intro[data-style="shutter"] .site-intro__panel--b { animation: intro-drop var(--intro-t, 1600ms) linear both; }
+/* Ink slash: a diagonal cut wipes the cover away, with an accent stroke just behind it. */
+.site-intro[data-style="ink"] .site-intro__panel--b { display: block; background: var(--accent); animation: intro-slash var(--intro-t, 1600ms) linear both; animation-delay: calc(var(--intro-t, 1600ms) * 0.07); }
+.site-intro[data-style="ink"] .site-intro__panel--a { animation: intro-slash var(--intro-t, 1600ms) linear both; z-index: 1; }
+.site-intro[data-style="ink"] .site-intro__mark { z-index: 2; }
+/* Fade: the simplest option. */
+.site-intro[data-style="fade"] .site-intro__panel--a { animation: intro-fade var(--intro-t, 1600ms) linear both; }
+
+@keyframes intro-mark {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
+  12% { animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  34% { opacity: 1; transform: none; }
+  58% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
+  72%, 100% { opacity: 0; transform: translate3d(0, -10px, 0); }
+}
+@keyframes intro-bar { 0% { transform: scaleX(0); } 14% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); } 48%, 100% { transform: scaleX(1); } }
+@keyframes intro-lift { 0%, 60% { transform: none; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); } 100% { transform: translate3d(0, -101%, 0); } }
+@keyframes intro-drop { 0%, 60% { transform: none; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); } 100% { transform: translate3d(0, 101%, 0); } }
+@keyframes intro-slash {
+  0%, 58% { clip-path: polygon(0 0, 135% 0, 100% 100%, -35% 100%); animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); }
+  92%, 100% { clip-path: polygon(135% 0, 135% 0, 100% 100%, 100% 100%); }
+}
+@keyframes intro-fade { 0%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes intro-gone { to { visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) { .site-intro { display: none !important; } }
