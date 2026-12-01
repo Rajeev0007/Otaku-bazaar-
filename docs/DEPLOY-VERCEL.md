@@ -4,6 +4,28 @@
 Everything else (email, Google sign-in, social links, business details, products, pages) is set up from the
 store's **admin panel** after it's live. No environment variables to type.
 
+## Go-live order (tick each one)
+
+| # | Step | Where | Time |
+|---|---|---|---|
+| 1 | Merge the launch PR on GitHub | GitHub → Pull requests → #9 → Merge | 1 min |
+| 2 | Import the project in Vercel (Framework = Next.js) | §1 below | 2 min |
+| 3 | Connect a Neon database, region Singapore | §2 | 3 min |
+| 4 | Add `AUTH_SECRET` (32+ random characters), then redeploy. **Never change it later.** | §3b | 2 min |
+| 5 | Copy the OWNER SETUP CODE from the build log and create the owner account | §3 | 2 min |
+| 6 | Turn on two-step sign-in for your account, then require it for staff | §3b | 3 min |
+| 7 | Integrations: Resend email (verify your domain in Resend), Razorpay **test** keys and webhook | §4, Take payments | 15 min |
+| 8 | Store settings: support email/phone, business details (legal name, address, GSTIN), grievance officer, social links | Admin → Store settings | 10 min |
+| 9 | Pages & policies: replace every `[placeholder]` in all 12 pages, with your accountant/lawyer | Admin → Pages & policies | 1–2 h |
+| 10 | Add your real products and photos (or load the demo catalog to test, then remove it) | Admin → Products | — |
+| 11 | Place a test order with Razorpay test mode and one with COD; cancel one and check the refund | Storefront | 10 min |
+| 12 | Optional: Shiprocket, Google sign-in (add the redirect URI shown in Integrations), GA4/Meta Pixel | Admin → Integrations / Settings | 15 min |
+| 13 | Download a backup and test a Neon restore once | Admin → Backup | 10 min |
+| 14 | Switch Razorpay to **live** keys after Razorpay activates your account; do one real ₹1–₹10 payment and refund it | Admin → Integrations | 5 min |
+| 15 | Add your domain; move Vercel to **Pro** (the Hobby plan is for non-commercial use) | Vercel → Domains / Billing | 10 min |
+
+The dashboard's **Launch setup** checklist tracks most of these and links to each screen. The business and legal side (GST, policies, trademarks) is in [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
+
 ---
 
 ## 1. Import the project (once)
