@@ -7,6 +7,7 @@ import { activeFilterCount, filtersToSearchParams, parseFilters, PRODUCT_TYPES, 
 import { formatMoney, toMajor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
+import { lockScroll } from "@/lib/scroll-lock";
 
 type Hide = ("categories" | "anime")[];
 
@@ -201,12 +202,7 @@ export function ListingToolbar({ total, from, to, facets, currency, hide }: { to
   const count = activeFilterCount(filters);
 
   useEffect(() => setQ(filters.q ?? ""), [filters.q]);
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [mobileOpen]);
+  useEffect(() => (mobileOpen ? lockScroll() : undefined), [mobileOpen]);
 
   return (
     <>
