@@ -227,7 +227,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <Link prefetch={false} href={user ? "/account" : "/login"} className="flex items-center gap-2 text-sm font-medium">
               <Icon name="user" size={18} /> {user ? (user.name ?? "My account") : "Sign in / Register"}
             </Link>
-            {themePicker && <ThemePicker wallpapers={wallpapers} />}
+            {themePicker && <ThemePicker wallpapers={wallpapers} placement="up" />}
           </div>
         </nav>
       </div>
