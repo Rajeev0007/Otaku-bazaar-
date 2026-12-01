@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { z } from "zod";
 import { db } from "@/server/db";
+import { clearMemo, memo } from "@/server/memo";
 import { THEME_IDS } from "@/lib/themes";
 import { isSafeLink } from "@/lib/utils";
 
@@ -120,6 +121,26 @@ export const storeSettingsSchema = z.object({
         .prefault({}),
     })
     .prefault({}),
+  // International orders: paid online only (Razorpay international cards / PayPal), shipped at a flat rate.
+  international: z
+    .object({
+      enabled: z.boolean().default(false),
+      countries: z.array(z.string().length(2)).max(60).default([]),
+      rate: z.number().int().min(0).max(10_000_000).default(149_900), // paise per order
+      freeOver: z.number().int().min(0).max(100_000_000).default(0), // 0 = never free
+      minDays: z.number().int().min(1).max(90).default(7),
+      maxDays: z.number().int().min(1).max(120).default(21),
+      note: z.string().max(300).default("Import duties and taxes, if any, are charged by your country's customs on delivery."),
+    })
+    .prefault({}),
+  // One reminder email for carts left without checking out (only to shoppers who opted in to emails).
+  cartReminders: z
+    .object({
+      enabled: z.boolean().default(false),
+      delayHours: z.number().int().min(1).max(72).default(4),
+      couponCode: z.string().trim().toUpperCase().max(40).default(""), // optional nudge, e.g. COMEBACK5
+    })
+    .prefault({}),
   security: z
     .object({
       // Every staff account must use an authenticator app before it can open the admin.
@@ -132,16 +153,20 @@ export const storeSettingsSchema = z.object({
 
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
 
-export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
-  const row = await db.setting.findUnique({ where: { key: "store" } }).catch(() => null);
-  const parsed = storeSettingsSchema.safeParse(row?.value ?? {});
-  return parsed.success ? parsed.data : storeSettingsSchema.parse({});
-});
+export const getStoreSettings = cache(
+  (): Promise<StoreSettings> =>
+    memo("settings:store", 30_000, async () => {
+      const row = await db.setting.findUnique({ where: { key: "store" } }).catch(() => null);
+      const parsed = storeSettingsSchema.safeParse(row?.value ?? {});
+      return parsed.success ? parsed.data : storeSettingsSchema.parse({});
+    }),
+);
 
 export async function updateStoreSettings(patch: Partial<StoreSettings>) {
   const current = await getStoreSettings();
   const value = storeSettingsSchema.parse(deepMerge(current, patch));
   await db.setting.upsert({ where: { key: "store" }, create: { key: "store", value }, update: { value } });
+  clearMemo("settings:");
   return value;
 }
 

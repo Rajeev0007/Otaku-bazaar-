@@ -24,10 +24,13 @@ const NAV: { href: string; label: string; icon: Parameters<typeof Icon>[0]["name
   { href: "/admin/homepage", label: "Homepage", icon: "home", permission: "content.write" },
   { href: "/admin/pages", label: "Pages & policies", icon: "edit", permission: "content.write" },
   { href: "/admin/faq", label: "FAQs", icon: "info", permission: "content.write" },
+  { href: "/admin/blog", label: "Blog", icon: "edit", permission: "content.write" },
   { href: "/admin/settings", label: "Store settings", icon: "settings", permission: "settings.write" },
   { href: "/admin/integrations", label: "Integrations", icon: "zap", permission: "settings.write" },
   { href: "/admin/staff", label: "Staff & roles", icon: "users", permission: "staff.manage" },
   { href: "/admin/audit", label: "Audit log", icon: "history", permission: "audit.read" },
+  { href: "/admin/errors", label: "Site errors", icon: "alert", permission: "settings.write" },
+  { href: "/admin/backup", label: "Backup", icon: "box", permission: "settings.write" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

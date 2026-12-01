@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 // Small, safe Markdown subset renderer for admin-edited content (product descriptions, policy pages).
 // Produces React elements only — never raw HTML — so stored content cannot inject scripts.
-// Supported: ## / ### headings, paragraphs, - and 1. lists, > quotes, **bold**, _italic_, `code`, [link](url).
+// Supported: ## / ### headings, ![alt](image) on its own line, paragraphs, - and 1. lists, > quotes, **bold**, _italic_, `code`, [link](url).
 
 function safeHref(url: string): string | null {
   const u = url.trim();
@@ -87,13 +87,28 @@ export function Markdown({ source, className }: { source: string; className?: st
           </table>
         </div>,
       );
+    } else if (/^!\[[^\]]*\]\([^)\s]+\)\s*$/.test(line.trim())) {
+      // Image on its own line: ![alt text](https://… or /media/…). Only safe image URLs (no http:, data:, javascript:).
+      const m = /^!\[([^\]]*)\]\(([^)\s]+)\)/.exec(line.trim())!;
+      const src = m[2]!.startsWith("/") && !m[2]!.startsWith("//") ? m[2]! : /^https:\/\//i.test(m[2]!) ? m[2]! : null;
+      if (src) {
+        blocks.push(
+          <figure key={k} className="my-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided image, any host */}
+            <img src={src} alt={m[1] ?? ""} loading="lazy" decoding="async" className="w-full rounded-2xl" />
+            {m[1] && <figcaption className="mt-2 text-center text-xs text-subtle">{m[1]}</figcaption>}
+          </figure>,
+        );
+      }
+      i++;
     } else if (line.startsWith("> ")) {
       const quote: string[] = [];
       while (i < lines.length && lines[i]!.startsWith("> ")) quote.push(lines[i++]!.slice(2));
       blocks.push(<blockquote key={k}>{inline(quote.join(" "), k)}</blockquote>);
     } else {
-      const para: string[] = [];
-      while (i < lines.length && lines[i]!.trim() && !/^(#{2,3} |\s*[-*] |\s*\d+\. |> |\s*\|)/.test(lines[i]!)) para.push(lines[i++]!);
+      // Always take the first line, so text that merely looks like a table/image start can't stall the parser.
+      const para: string[] = [lines[i++]!];
+      while (i < lines.length && lines[i]!.trim() && !/^(#{2,3} |\s*[-*] |\s*\d+\. |> |\s*\||\s*!\[)/.test(lines[i]!)) para.push(lines[i++]!);
       blocks.push(<p key={k}>{inline(para.join(" "), k)}</p>);
     }
   }

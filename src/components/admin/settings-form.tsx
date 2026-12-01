@@ -11,6 +11,7 @@ import { THEMES, type ThemeId } from "@/lib/themes";
 import { Swatch } from "@/components/store/theme-runtime";
 import { cn } from "@/lib/utils";
 import { BackgroundEditor, type BackgroundState } from "@/components/admin/background-editor";
+import { COUNTRIES } from "@/lib/checkout";
 
 const SOCIALS = [
   ["instagram", "Instagram", "@theotakubazaar"],
@@ -72,8 +73,18 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
     shopperChoice: initial.appearance.shopperChoice,
     wallpapers: initial.appearance.wallpapers,
     requireStaffTwoStep: initial.security.requireStaffTwoStep,
+    intlOn: initial.international.enabled,
+    intlRate: rupees(initial.international.rate),
+    intlFreeOver: rupees(initial.international.freeOver),
+    intlMin: String(initial.international.minDays),
+    intlMax: String(initial.international.maxDays),
+    intlNote: initial.international.note,
+    remindersOn: initial.cartReminders.enabled,
+    reminderHours: String(initial.cartReminders.delayHours),
+    reminderCoupon: initial.cartReminders.couponCode,
   });
   const [background, setBackground] = useState<BackgroundState>(initial.appearance.background);
+  const [intlCountries, setIntlCountries] = useState<string[]>(initial.international.countries);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -114,6 +125,8 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
         maintenanceMessage: s.maintenanceMessage,
         appearance: { theme: s.theme, shopperChoice: s.shopperChoice, wallpapers: s.wallpapers, background },
         security: { requireStaffTwoStep: s.requireStaffTwoStep },
+        international: { enabled: s.intlOn, countries: intlCountries, rate: paise(s.intlRate), freeOver: paise(s.intlFreeOver), minDays: Number(s.intlMin) || 7, maxDays: Math.max(Number(s.intlMin) || 7, Number(s.intlMax) || 21), note: s.intlNote },
+        cartReminders: { enabled: s.remindersOn, delayHours: Math.min(72, Math.max(1, Number(s.reminderHours) || 4)), couponCode: s.reminderCoupon.trim().toUpperCase() },
       });
       if (!r.ok) return setError(r.error + (r.fieldErrors ? ` ${Object.entries(r.fieldErrors).map(([k, v]) => `${k}: ${v}`).join(", ")}` : ""));
       toast({ title: "Settings saved" });
@@ -245,6 +258,35 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
           <Field label="Email" htmlFor="goEmail"><Input id="goEmail" type="email" value={s.goEmail} onChange={set("goEmail")} /></Field>
           <Field label="Phone" htmlFor="goPhone"><Input id="goPhone" value={s.goPhone} onChange={set("goPhone")} /></Field>
         </div>
+      </section>
+      <section className={`${box} lg:col-span-2`}>
+        <h2 className="font-semibold">International orders</h2>
+        <Checkbox label="Accept orders from other countries" checked={s.intlOn} onChange={set("intlOn")} />
+        <p className="text-xs text-muted">International orders are paid online only (no COD), in rupees. Before turning this on: enable <b>International payments</b> in your Razorpay dashboard (Account &amp; Settings), check customs rules for anime merchandise in each country, and ask your accountant about GST on exports (LUT). Ship them yourself (India Post, DHL, Shiprocket X); the Shiprocket button is for India only.</p>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Shipping per order (₹)" htmlFor="ir"><Input id="ir" type="number" value={s.intlRate} onChange={set("intlRate")} /></Field>
+          <Field label="Free over (₹, 0 = never)" htmlFor="if"><Input id="if" type="number" value={s.intlFreeOver} onChange={set("intlFreeOver")} /></Field>
+          <Field label="Delivery from (days)" htmlFor="imin"><Input id="imin" type="number" value={s.intlMin} onChange={set("intlMin")} /></Field>
+          <Field label="to (days)" htmlFor="imax"><Input id="imax" type="number" value={s.intlMax} onChange={set("intlMax")} /></Field>
+        </div>
+        <Field label="Note shown at checkout" htmlFor="in"><Input id="in" value={s.intlNote} onChange={set("intlNote")} /></Field>
+        <fieldset>
+          <legend className="mb-2 text-xs font-medium text-muted">Countries you ship to</legend>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
+            {Object.entries(COUNTRIES).filter(([c]) => c !== "IN").map(([c, name]) => (
+              <Checkbox key={c} label={name} checked={intlCountries.includes(c)} onChange={(e) => setIntlCountries((l) => (e.target.checked ? [...l, c] : l.filter((x) => x !== c)))} />
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      <section className={box}>
+        <h2 className="font-semibold">Abandoned-cart reminders</h2>
+        <Checkbox label="Email shoppers who leave items in their cart" checked={s.remindersOn} onChange={set("remindersOn")} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Send after (hours)" htmlFor="rh"><Input id="rh" type="number" min={1} max={72} value={s.reminderHours} onChange={set("reminderHours")} /></Field>
+          <Field label="Coupon to include (optional)" htmlFor="rc" hint="Create it in Coupons first"><Input id="rc" value={s.reminderCoupon} onChange={set("reminderCoupon")} placeholder="COMEBACK5" /></Field>
+        </div>
+        <p className="text-xs text-muted">One email per cart, only to shoppers who agreed to emails (the checkout tick box or their account setting), with a one-click stop link. Results show in Analytics.</p>
       </section>
       <section className={`${box} lg:col-span-2`}>
         <h2 className="font-semibold">Admin security</h2>

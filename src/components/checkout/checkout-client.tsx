@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Quote } from "@/server/checkout/pricing";
-import { INDIAN_STATES, type PaymentMethod } from "@/lib/checkout";
+import { COUNTRIES, INDIAN_STATES, type PaymentMethod } from "@/lib/checkout";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,14 +15,14 @@ import { useShopper } from "@/components/store/shopper-context";
 import { paymentFailedAction, placeOrderAction, quoteAction, verifyPaymentAction } from "@/app/actions/checkout";
 import { openRazorpay } from "@/components/checkout/razorpay";
 
-type Addr = { id?: string; fullName: string; phone: string; line1: string; line2: string; landmark: string; city: string; state: string; postalCode: string; instructions: string };
-const empty: Addr = { fullName: "", phone: "", line1: "", line2: "", landmark: "", city: "", state: "", postalCode: "", instructions: "" };
+type Addr = { id?: string; fullName: string; phone: string; line1: string; line2: string; landmark: string; city: string; state: string; postalCode: string; instructions: string; country?: string };
+const empty: Addr = { fullName: "", phone: "", line1: "", line2: "", landmark: "", city: "", state: "", postalCode: "", instructions: "", country: "IN" };
 
 function uuid() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function CheckoutClient({ initialQuote, user, addresses, storeName, giftMessage }: { initialQuote: Quote; user: { email: string; name: string | null; phone: string | null } | null; addresses: Addr[]; storeName: string; giftMessage: string | null }) {
+export function CheckoutClient({ initialQuote, user, addresses, storeName, giftMessage, countries = ["IN"], intlNote = "" }: { countries?: string[]; intlNote?: string; initialQuote: Quote; user: { email: string; name: string | null; phone: string | null } | null; addresses: Addr[]; storeName: string; giftMessage: string | null }) {
   const [quote, setQuote] = useState(initialQuote);
   const [email, setEmail] = useState(user?.email ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
@@ -49,10 +49,12 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
   const { setCartCount } = useShopper();
 
   const pin = addr.postalCode.trim();
+  const country = addr.country ?? "IN";
+  const postalOk = country === "IN" ? /^[1-9][0-9]{5}$/.test(pin) : /^[A-Z0-9-]{2,11}$/i.test(pin.replace(/\s/g, ""));
   const refresh = useCallback(async () => {
     setQuoting(true);
     try {
-      const q = await quoteAction({ email, postalCode: /^[1-9][0-9]{5}$/.test(pin) ? pin : "", shippingMethod: method, paymentMethod: payment, couponCode: coupon, giftCardCode: giftCard, usePoints });
+      const q = await quoteAction({ email, postalCode: postalOk ? pin : "", country: country as never, shippingMethod: method, paymentMethod: payment, couponCode: coupon, giftCardCode: giftCard, usePoints, marketingOptIn: optIn });
       setQuote(q);
       if (q.shippingMethod && q.shippingMethod !== method) setMethod(q.shippingMethod);
       if (payment === "cod" && !q.payment.cod && q.payment.razorpay) setPayment("razorpay");
@@ -62,7 +64,7 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
     } finally {
       setQuoting(false);
     }
-  }, [email, pin, method, payment, coupon, giftCard, usePoints]);
+  }, [email, pin, postalOk, country, method, payment, coupon, giftCard, usePoints, optIn]);
 
   useEffect(() => {
     const t = setTimeout(refresh, 250);
@@ -70,10 +72,15 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
   }, [refresh]);
 
   const setA = (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setAddr((a) => ({ ...a, [k]: e.target.value }));
+    // Changing country clears the state/postcode (Indian states don't apply abroad) and picks that country's shipping.
+    setAddr((a) => (k === "country" ? { ...a, country: e.target.value, state: "", postalCode: "" } : { ...a, [k]: e.target.value }));
+    if (k === "country") {
+      setMethod(e.target.value === "IN" ? "standard" : "international");
+      if (e.target.value !== "IN") setPayment("razorpay");
+    }
     if (addrId !== "new") setAddrId("new");
   };
-  const setB = (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setBilling((a) => ({ ...a, [k]: e.target.value }));
+  const setB = (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setBilling((a) => (k === "country" ? { ...a, country: e.target.value, state: "", postalCode: "" } : { ...a, [k]: e.target.value }));
 
   const blocked = quote.problems.length > 0 || !!quote.shippingError || !quote.shippingMethod;
   const err = (k: string) => errors[k];
@@ -82,7 +89,7 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
     setError(null);
     setErrors({});
     startPlacing(async () => {
-      const strip = ({ id: _id, ...a }: Addr) => ({ ...a, country: "IN" });
+      const strip = ({ id: _id, ...a }: Addr) => ({ ...a, country: a.country ?? "IN" });
       const res = await placeOrderAction({
         email,
         phone,
@@ -236,13 +243,14 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
               </button>
             </div>
           )}
-          <AddressFields a={addr} set={setA} prefix="shipping" errors={errors} />
+          <AddressFields countries={countries} a={addr} set={setA} prefix="shipping" errors={errors} />
+          {country !== "IN" && intlNote && <p className="mt-3 rounded-xl bg-surface-2 p-3 text-xs text-muted">{intlNote} Prices are in Indian rupees; your card provider converts the amount.</p>}
           {user && addrId === "new" && <Checkbox className="mt-3" label="Save this address to my account" checked={saveAddress} onChange={(e) => setSaveAddress(e.currentTarget.checked)} />}
           <Checkbox className="mt-3" label="Billing address is the same as delivery" checked={billingSame} onChange={(e) => setBillingSame(e.currentTarget.checked)} />
           {!billingSame && (
             <div className="mt-4 border-t border-line pt-4">
               <p className="mb-3 text-sm font-semibold">Billing address</p>
-              <AddressFields a={billing} set={setB} prefix="billing" errors={errors} />
+              <AddressFields countries={countries} a={billing} set={setB} prefix="billing" errors={errors} />
             </div>
           )}
         </Step>
@@ -345,7 +353,7 @@ function PayOption({ active, disabled, onSelect, title, desc }: { active: boolea
   );
 }
 
-function AddressFields({ a, set, prefix, errors }: { a: Addr; set: (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void; prefix: string; errors: Record<string, string> }) {
+function AddressFields({ a, set, prefix, errors, countries = ["IN"] }: { countries?: string[]; a: Addr; set: (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void; prefix: string; errors: Record<string, string> }) {
   const e = (k: string) => errors[`${prefix}.${k}`];
   const id = (k: string) => `${prefix}-${k}`;
   return (
@@ -355,13 +363,24 @@ function AddressFields({ a, set, prefix, errors }: { a: Addr; set: (k: keyof Add
       <Field label="House / flat, street" htmlFor={id("line1")} error={e("line1")} className="sm:col-span-2"><Input id={id("line1")} autoComplete="address-line1" value={a.line1} onChange={set("line1")} /></Field>
       <Field label="Area, locality (optional)" htmlFor={id("line2")}><Input id={id("line2")} autoComplete="address-line2" value={a.line2} onChange={set("line2")} /></Field>
       <Field label="Landmark (optional)" htmlFor={id("landmark")}><Input id={id("landmark")} value={a.landmark} onChange={set("landmark")} /></Field>
-      <Field label="PIN code" htmlFor={id("postalCode")} error={e("postalCode")}><Input id={id("postalCode")} inputMode="numeric" autoComplete="postal-code" maxLength={6} value={a.postalCode} onChange={set("postalCode")} /></Field>
+      {countries.length > 1 && (
+        <Field label="Country" htmlFor={id("country")} className="sm:col-span-2">
+          <Select id={id("country")} autoComplete="country" value={a.country ?? "IN"} onChange={set("country")}>
+            {countries.map((c) => <option key={c} value={c}>{COUNTRIES[c] ?? c}</option>)}
+          </Select>
+        </Field>
+      )}
+      <Field label={(a.country ?? "IN") === "IN" ? "PIN code" : "Postcode / ZIP"} htmlFor={id("postalCode")} error={e("postalCode")}><Input id={id("postalCode")} inputMode={(a.country ?? "IN") === "IN" ? "numeric" : "text"} autoComplete="postal-code" maxLength={(a.country ?? "IN") === "IN" ? 6 : 12} value={a.postalCode} onChange={set("postalCode")} /></Field>
       <Field label="City" htmlFor={id("city")} error={e("city")}><Input id={id("city")} autoComplete="address-level2" value={a.city} onChange={set("city")} /></Field>
-      <Field label="State" htmlFor={id("state")} error={e("state")} className="sm:col-span-2">
-        <Select id={id("state")} autoComplete="address-level1" value={a.state} onChange={set("state")}>
-          <option value="">Choose…</option>
-          {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </Select>
+      <Field label={(a.country ?? "IN") === "IN" ? "State" : "State / region"} htmlFor={id("state")} error={e("state")} className="sm:col-span-2">
+        {(a.country ?? "IN") === "IN" ? (
+          <Select id={id("state")} autoComplete="address-level1" value={a.state} onChange={set("state")}>
+            <option value="">Choose…</option>
+            {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </Select>
+        ) : (
+          <Input id={id("state")} autoComplete="address-level1" value={a.state} onChange={set("state")} placeholder="State / province / region" />
+        )}
       </Field>
     </div>
   );

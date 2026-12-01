@@ -28,7 +28,9 @@ async function afterStockChange() {
 async function guarded<T>(permission: Permission, fn: (actorId: string) => Promise<AdminResult<T>>): Promise<AdminResult<T>> {
   try {
     const user = await assertPermission(permission);
-    return await fn(user.id);
+    const r = await fn(user.id);
+    if (r.ok) (await import("@/server/memo")).clearMemo();
+    return r;
   } catch (err) {
     if (err instanceof ForbiddenError) return { ok: false, error: err.message };
     if (err instanceof z.ZodError) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrors(err) };
@@ -790,4 +792,44 @@ function pickSent(parsed: unknown, raw: unknown): unknown {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(raw as object)) if (k in (parsed as object)) out[k] = pickSent((parsed as Record<string, unknown>)[k], (raw as Record<string, unknown>)[k]);
   return out;
+}
+
+// ── Site errors ──
+
+export async function resolveErrorAction(id: string, resolve: boolean): Promise<AdminResult> {
+  return guarded("settings.write", async () => {
+    await db.errorLog.update({ where: { id: z.string().max(40).parse(id) }, data: { resolvedAt: resolve ? new Date() : null, alertedAt: resolve ? null : undefined } });
+    revalidatePath("/admin/errors");
+    return { ok: true, message: resolve ? "Marked as fixed. You'll be emailed if it happens again." : "Reopened." };
+  });
+}
+
+// ── Blog ──
+
+export async function savePostAction(raw: Record<string, unknown>): Promise<AdminResult<{ id: string; redirect?: string }>> {
+  return guarded("content.write", async (actorId) => {
+    const { savePost, BlogError } = await import("@/server/blog/service");
+    // datetime-local has no zone: the editor shows India time.
+    const publishAt = typeof raw.publishAt === "string" && raw.publishAt ? `${raw.publishAt}:00+05:30` : undefined;
+    try {
+      const post = await savePost({ ...raw, publishAt });
+      await audit({ actorId, action: raw.id ? "blog.update" : "blog.create", entityType: "BlogPost", entityId: post.id, data: { name: post.title } });
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${post.slug}`);
+      revalidatePath("/admin/blog");
+      return { ok: true, message: post.publishedAt ? (post.publishedAt > new Date() ? "Post scheduled." : "Post published.") : "Draft saved.", data: { id: post.id, redirect: raw.id ? undefined : `/admin/blog/${post.id}` } };
+    } catch (err) {
+      if (err instanceof BlogError) return { ok: false, error: err.message };
+      throw err;
+    }
+  });
+}
+
+export async function deletePostAction(id: string): Promise<AdminResult<{ redirect: string }>> {
+  return guarded("content.write", async (actorId) => {
+    const post = await db.blogPost.delete({ where: { id: z.string().max(40).parse(id) } });
+    await audit({ actorId, action: "blog.delete", entityType: "BlogPost", entityId: id, data: { name: post.title } });
+    revalidatePath("/blog");
+    return { ok: true, message: "Post deleted.", data: { redirect: "/admin/blog" } };
+  });
 }

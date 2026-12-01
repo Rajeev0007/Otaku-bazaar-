@@ -20,7 +20,8 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "load-test": "node scripts/load-test.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

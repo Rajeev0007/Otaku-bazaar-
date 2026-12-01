@@ -12,6 +12,7 @@ import { getStoreSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getSetupState } from "@/server/setup";
 
 // Every storefront page depends on the visitor (cart, session) and on setup state, so never prerender.
@@ -24,6 +25,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   const [shopper, settings, user] = await Promise.all([getShopperSummary(), getStoreSettings(), getCurrentUser()]);
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Cart reminders go out with normal traffic (at most every 15 min), after the page is sent.
+  if (settings.cartReminders.enabled) {
+    after(async () => {
+      const { maybeSendCartReminders } = await import("@/server/marketing/cart-reminders");
+      await maybeSendCartReminders();
+    });
+  }
 
   // Maintenance mode: staff can still browse to check the store.
   if (settings.maintenanceMode && !user?.isStaff) {

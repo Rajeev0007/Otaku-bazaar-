@@ -1,3 +1,4 @@
+import { COUNTRIES } from "@/lib/checkout";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff, can } from "@/server/auth/session";
@@ -111,7 +112,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <p className="text-sm">{a.fullName}{o.user && <Link href={`/admin/customers/${o.user.id}`} className="ml-2 text-xs text-accent hover:underline">profile</Link>}</p>
             <p className="text-sm text-muted">{o.email}<br />{o.phone}</p>
             <p className="mt-3 text-sm font-medium">Ship to</p>
-            <p className="text-sm text-muted">{[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.postalCode}<br />{a.phone}{a.instructions && <><br />“{a.instructions}”</>}</p>
+            <p className="text-sm text-muted">{[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.postalCode}{a.country && a.country !== "IN" && <>, <b>{COUNTRIES[a.country] ?? a.country}</b></>}<br />{a.phone}{a.instructions && <><br />“{a.instructions}”</>}</p>
           </Card>
           {s && (
             <Card title="Shipment">

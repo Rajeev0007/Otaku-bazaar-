@@ -1368,3 +1368,21 @@ model MediaFile {
   uploadedBy  String?
   createdAt   DateTime @default(now())
 }
+
+// Errors from the live site (server and browser), grouped by fingerprint. Shown in Admin → Errors.
+model ErrorLog {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  source      String // server | client
+  message     String
+  stack       String?
+  path        String?
+  digest      String?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+  alertedAt   DateTime?
+
+  @@index([resolvedAt, lastSeenAt])
+}

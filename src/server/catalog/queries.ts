@@ -1,3 +1,4 @@
+import { memo } from "@/server/memo";
 import { Prisma, ProductKind } from "@prisma/client";
 import { cache } from "react";
 import { db } from "@/server/db";
@@ -244,7 +245,9 @@ export async function frequentlyBoughtTogether(p: Pick<ProductDetail, "id" | "fr
 
 // ── Navigation ──
 
-export const getNavigation = cache(async () => {
+export const getNavigation = cache(() => memo("nav", 60_000, loadNavigation));
+
+async function loadNavigation() {
   const [categories, franchises] = await Promise.all([
     db.category.findMany({
       where: { isActive: true, showInMenu: true, parentId: null },
@@ -254,4 +257,9 @@ export const getNavigation = cache(async () => {
     db.animeFranchise.findMany({ orderBy: [{ isTrending: "desc" }, { position: "asc" }], take: 12, select: { slug: true, name: true, isTrending: true, imageUrl: true } }),
   ]);
   return { categories, franchises };
-});
+}
+
+/** Product rail shared by every visitor (homepage, header featured), cached for a minute. */
+export function cachedRail(source: RailSource, take = 12, extra: Prisma.ProductWhereInput = {}) {
+  return memo(`rail:${source}:${take}:${JSON.stringify(extra)}`, 60_000, () => productRail(source, take, extra));
+}

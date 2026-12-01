@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/server/auth/session";
 import { formatMoney } from "@/lib/money";
 import { Card, PageHeader, Stat, Table } from "@/components/admin/ui";
-import { abandonedCarts, couponUsage, dailySales, funnel, mostViewed, periodStart, repeatCustomers, salesSummary, searches, topProducts, trafficSources } from "@/server/analytics/reports";
+import { abandonedCarts, cartRecovery, couponUsage, dailySales, funnel, mostViewed, periodStart, repeatCustomers, salesSummary, searches, topProducts, trafficSources } from "@/server/analytics/reports";
 
 const RANGES = [7, 30, 90] as const;
 const inr = (p: number) => formatMoney(p, "INR");
@@ -14,7 +14,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const days = (RANGES as readonly number[]).includes(raw) ? raw : 30;
   const since = periodStart(days);
 
-  const [summary, daily, steps, sellers, viewed, search, coupons, sources, repeat, carts] = await Promise.all([
+  const [summary, daily, steps, sellers, viewed, search, coupons, sources, repeat, carts, recovery] = await Promise.all([
     salesSummary(since),
     dailySales(days),
     funnel(since),
@@ -25,6 +25,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     trafficSources(since),
     repeatCustomers(since),
     abandonedCarts(since),
+    cartRecovery(since),
   ]);
 
   return (
@@ -52,6 +53,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Stat label="Gift cards redeemed" value={inr(summary.giftCards)} />
         <Stat label="Points redeemed" value={inr(summary.points)} />
         <Stat label="Abandoned carts" value={carts.count} hint="Idle for over an hour" tone={carts.count ? "warning" : undefined} />
+        <Stat label="Cart reminders" value={`${recovery.recovered} / ${recovery.sent}`} hint={recovery.sent ? `orders from reminders · ${inr(recovery.revenue)}` : "Turn on in Store settings"} />
       </div>
 
       <Card title="Sales by day" className="mt-6">

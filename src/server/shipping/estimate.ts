@@ -26,6 +26,18 @@ export function addBusinessDays(from: Date, days: number): Date {
 export async function estimateDelivery(input: { country: string; postalCode: string; subtotal: number; now?: Date }): Promise<DeliveryEstimate> {
   const country = input.country.toUpperCase();
   const postal = input.postalCode.replace(/\s+/g, "");
+  if (country !== "IN") {
+    const intl = (await getStoreSettings()).international;
+    if (!intl.enabled || !intl.countries.includes(country)) return { ok: false, error: "Sorry, we don't ship to this country yet." };
+    if (!/^[A-Z0-9-]{2,11}$/i.test(postal)) return { ok: false, error: "Enter a valid postcode / ZIP." };
+    const now = input.now ?? new Date();
+    const free = intl.freeOver > 0 && input.subtotal >= intl.freeOver;
+    return {
+      ok: true,
+      cod: false,
+      options: [{ code: "international", name: "International shipping", cost: free ? 0 : intl.rate, currency: "INR", minDate: addBusinessDays(now, intl.minDays).toISOString(), maxDate: addBusinessDays(now, intl.maxDays).toISOString(), free }],
+    };
+  }
   const fmt = POSTAL_FORMATS[country];
   if (fmt && !fmt.test(postal)) return { ok: false, error: "Enter a valid 6-digit PIN code." };
 

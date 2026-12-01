@@ -3,7 +3,7 @@
 Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · PostgreSQL · Prisma 6.
 
 > **Status:** storefront, checkout (Razorpay + cash on delivery), orders, shipping, returns, gift cards, reward points, support and analytics are built and tested.
-> Online payments stay in **test mode** until you add live Razorpay keys in Admin → Integrations. Stripe/international payments, abandoned-cart emails and the blog are not built yet. See [Roadmap](#roadmap).
+> Online payments stay in **test mode** until you add live Razorpay keys in Admin → Integrations. See [Roadmap](#roadmap).
 
 ## What works today
 
@@ -126,8 +126,8 @@ The database schema already contains the tables for every later phase (orders, p
 | Phase | Scope | Status |
 |---|---|---|
 | 1–3 | Design system, storefront, catalog, search, filters, PDP, cart, wishlist, auth, admin products/inventory/content/RBAC | ✅ This PR |
-| 4 | Checkout, addresses, coupon engine, Razorpay (UPI/cards/net banking/wallets) and COD, webhooks, idempotency, stock reservation, orders, tracking page, cancellations and refunds, invoices, admin orders and coupons | ✅ Done (Stripe/international later) |
+| 4 | Checkout, addresses, coupon engine, Razorpay (UPI/cards/net banking/wallets) and COD, webhooks, idempotency, stock reservation, orders, tracking page, cancellations and refunds, invoices, admin orders and coupons | ✅ Done |
 | 5 | Shiprocket (book courier, labels, webhook tracking), returns/exchanges/replacements with restock and partial refunds, simpler mobile-friendly product editor | ✅ Done |
 | 6 | Verified reviews, support tickets + help widget + FAQs, loyalty points, gift cards, back-in-stock emails, data export/account deletion | ✅ Done |
-| 7 | Analytics dashboard, consent-aware GA4/Meta Pixel | ✅ Done. Blog, multi-currency/markets and abandoned-cart emails are still to do |
-| 8 | Security review and production hardening | ✅ Done (load testing still to do) |
+| 7 | Analytics dashboard, consent-aware GA4/Meta Pixel, blog, abandoned-cart reminders, international orders (Razorpay, INR) | ✅ Done. Charging in other currencies isn't built |
+| 8 | Security review, production hardening, error monitoring, backups, load test | ✅ Done |

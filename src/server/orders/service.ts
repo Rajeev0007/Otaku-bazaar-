@@ -102,6 +102,7 @@ export async function placeOrder(input: CheckoutInput, cart: CartWithItems, ctx:
   const quote = await buildQuote(cart, {
     email: input.email,
     postalCode: input.shipping.postalCode,
+    country: input.shipping.country,
     shippingMethod: input.shippingMethod,
     paymentMethod: input.paymentMethod,
     couponCode: input.couponCode,

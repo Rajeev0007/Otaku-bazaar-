@@ -39,7 +39,9 @@ export function SimpleForm({ action, children, submitLabel = "Save", className, 
           toast({ title: r.message ?? "Saved" });
           if (resetOnSuccess) form.reset();
           onDone?.();
-          router.refresh();
+          const to = (r.data as { redirect?: string } | undefined)?.redirect;
+          if (to?.startsWith("/admin")) router.push(to);
+          else router.refresh();
         });
       }}
     >
@@ -66,7 +68,9 @@ export function ConfirmButton({ action, label, confirmText, className }: { actio
         start(async () => {
           const r = await action();
           toast(r.ok ? { title: r.message ?? "Done" } : { tone: "error", title: r.error });
-          router.refresh();
+          const to = r.ok ? (r.data as { redirect?: string } | undefined)?.redirect : undefined;
+          if (to?.startsWith("/admin")) router.push(to);
+          else router.refresh();
         });
       }}
     >

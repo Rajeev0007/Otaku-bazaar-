@@ -10,18 +10,38 @@ export const INDIAN_STATES = [
   "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ] as const;
 
-export const addressSchema = z.object({
-  fullName: z.string().trim().min(2, "Enter the recipient's name").max(80),
-  phone: phoneSchema,
-  line1: z.string().trim().min(3, "Enter house / flat and street").max(160),
-  line2: z.string().trim().max(160).optional().default(""),
-  landmark: z.string().trim().max(120).optional().default(""),
-  city: z.string().trim().min(2, "Enter the city").max(80),
-  state: z.enum(INDIAN_STATES, { error: "Choose a state" }),
-  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit PIN code"),
-  country: z.literal("IN").default("IN"),
-  instructions: z.string().trim().max(300).optional().default(""),
-});
+/** Countries the owner can open for international orders (ISO code → name). */
+export const COUNTRIES: Record<string, string> = {
+  IN: "India", US: "United States", GB: "United Kingdom", CA: "Canada", AU: "Australia", NZ: "New Zealand", AE: "United Arab Emirates", SA: "Saudi Arabia",
+  QA: "Qatar", KW: "Kuwait", OM: "Oman", BH: "Bahrain", SG: "Singapore", MY: "Malaysia", ID: "Indonesia", PH: "Philippines", TH: "Thailand", JP: "Japan",
+  KR: "South Korea", HK: "Hong Kong", DE: "Germany", FR: "France", NL: "Netherlands", IE: "Ireland", IT: "Italy", ES: "Spain", SE: "Sweden", BD: "Bangladesh",
+  NP: "Nepal", LK: "Sri Lanka", MV: "Maldives", BT: "Bhutan", MU: "Mauritius", ZA: "South Africa",
+};
+export const COUNTRY_CODES = Object.keys(COUNTRIES) as [string, ...string[]];
+
+export const addressSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Enter the recipient's name").max(80),
+    phone: phoneSchema,
+    line1: z.string().trim().min(3, "Enter house / flat and street").max(160),
+    line2: z.string().trim().max(160).optional().default(""),
+    landmark: z.string().trim().max(120).optional().default(""),
+    city: z.string().trim().min(2, "Enter the city").max(80),
+    // Indian states from the list; elsewhere a free-text state/province/region.
+    state: z.string().trim().max(80),
+    postalCode: z.string().trim().toUpperCase().max(12),
+    country: z.enum(COUNTRY_CODES).default("IN"),
+    instructions: z.string().trim().max(300).optional().default(""),
+  })
+  .superRefine((a, ctx) => {
+    if (a.country === "IN") {
+      if (!(INDIAN_STATES as readonly string[]).includes(a.state)) ctx.addIssue({ code: "custom", path: ["state"], message: "Choose a state" });
+      if (!/^[1-9][0-9]{5}$/.test(a.postalCode)) ctx.addIssue({ code: "custom", path: ["postalCode"], message: "Enter a valid 6-digit PIN code" });
+    } else {
+      if (!/^[A-Z0-9][A-Z0-9 -]{1,10}$/.test(a.postalCode)) ctx.addIssue({ code: "custom", path: ["postalCode"], message: "Enter a valid postcode / ZIP" });
+      if (!a.phone.trim().startsWith("+")) ctx.addIssue({ code: "custom", path: ["phone"], message: "Include the country code, e.g. +1 555 123 4567" });
+    }
+  });
 export type AddressInput = z.infer<typeof addressSchema>;
 
 export const PAYMENT_METHODS = ["razorpay", "cod"] as const;
@@ -47,12 +67,15 @@ export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export const quoteSchema = z.object({
   email: z.string().max(254).optional().default(""),
-  postalCode: z.string().max(10).optional().default(""),
+  postalCode: z.string().max(12).optional().default(""),
+  country: z.enum(COUNTRY_CODES).optional().default("IN"),
   shippingMethod: z.string().max(40).optional().default("standard"),
   paymentMethod: z.enum(PAYMENT_METHODS).optional().default("razorpay"),
   giftCardCode: z.string().trim().max(40).optional().default(""),
   usePoints: z.boolean().optional().default(false),
   couponCode: z.string().trim().toUpperCase().max(40).optional().default(""),
+  // "Email me about drops and offers" ticked: also allows one cart reminder if they don't finish.
+  marketingOptIn: z.boolean().optional().default(false),
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
 

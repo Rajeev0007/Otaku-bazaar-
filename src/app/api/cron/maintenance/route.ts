@@ -35,6 +35,8 @@ export async function GET(req: Request) {
     result.tokens = (await db.verificationToken.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null, lt: new Date(now.getTime() - 7 * 86_400_000) } }] } })).count;
     const { sendDueStockAlerts } = await import("@/server/inventory/alerts");
     result.stockAlerts = await sendDueStockAlerts();
+    const { sendCartReminders } = await import("@/server/marketing/cart-reminders");
+    result.cartReminders = await sendCartReminders(now, 200);
     return NextResponse.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("[cron maintenance]", err);

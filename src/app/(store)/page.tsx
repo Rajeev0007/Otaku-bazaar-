@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ProductKind } from "@prisma/client";
 import { db } from "@/server/db";
-import { productRail, type RailSource } from "@/server/catalog/queries";
+import { cachedRail, type RailSource } from "@/server/catalog/queries";
+import { memo } from "@/server/memo";
 import { ProductRail } from "@/components/store/product-rail";
 import { HeroCarousel } from "@/components/store/hero-carousel";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
@@ -16,7 +17,7 @@ import { formatMoney } from "@/lib/money";
 type SectionConfig = { source?: RailSource; href?: string; kinds?: ProductKind[] };
 
 export default async function HomePage() {
-  const sections = await db.homepageSection.findMany({ where: { isActive: true }, orderBy: { position: "asc" } });
+  const sections = await memo("home:sections", 60_000, () => db.homepageSection.findMany({ where: { isActive: true }, orderBy: { position: "asc" } }));
   const now = new Date();
   const rendered = await Promise.all(
     sections.map(async (s) => {
@@ -30,7 +31,7 @@ export default async function HomePage() {
           return <HeroCarousel key={s.id} slides={slides} />;
         }
         case "PRODUCT_RAIL": {
-          const products = await productRail(cfg.source ?? "trending", 12, cfg.kinds?.length ? { kind: { in: cfg.kinds } } : {});
+          const products = await cachedRail(cfg.source ?? "trending", 12, cfg.kinds?.length ? { kind: { in: cfg.kinds } } : {});
           return <ProductRail key={s.id} title={s.title ?? ""} subtitle={s.subtitle} href={cfg.href} products={products} />;
         }
         case "CATEGORIES":

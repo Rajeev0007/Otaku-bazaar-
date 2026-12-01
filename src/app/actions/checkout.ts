@@ -23,7 +23,16 @@ export async function quoteAction(raw: unknown): Promise<Quote> {
   const input = quoteSchema.parse(raw);
   if (input.couponCode || input.giftCardCode) await enforceRateLimit(`quote-code:${ip}`, 40, 10 * 60);
   const user = await getCurrentUser();
-  return buildQuote(await getCurrentCart(), { ...input, email: input.email || user?.email, userId: user?.id });
+  const cart = await getCurrentCart();
+  // Remember the email for one cart reminder only when the shopper agreed to marketing emails.
+  const { emailSchema } = await import("@/lib/validation");
+  const email = emailSchema.safeParse(input.email || user?.email || "");
+  if (cart && email.success) {
+    const consent = input.marketingOptIn || (user ? (await db.user.findUnique({ where: { id: user.id }, select: { marketingOptIn: true } }))?.marketingOptIn : false);
+    const want = consent ? email.data : null;
+    if (cart.email !== want) await db.cart.update({ where: { id: cart.id }, data: { email: want } }).catch(() => undefined);
+  }
+  return buildQuote(cart, { ...input, email: input.email || user?.email, userId: user?.id });
 }
 
 export type PlaceOrderResponse =

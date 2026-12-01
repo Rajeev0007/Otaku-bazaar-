@@ -70,10 +70,18 @@ This is the biggest legal risk for an anime merch store.
 - [ ] Confirm real rates and delivery times, then update the shipping zones (the PIN code checker uses them) and the Shipping Policy.
 - [ ] Decide how you'll handle packaging, COD remittance cycles and returns.
 
+## 6b. International sales (only if you turn them on)
+
+- [ ] Enable **International payments** in Razorpay and complete any extra KYC it asks for.
+- [ ] Ask your accountant about **GST on exports** (usually zero-rated under a LUT) and whether the IEC (Import Export Code) is needed for your volume.
+- [ ] Check each destination's **customs rules** for anime merchandise (licensed goods, counterfeit rules, battery/liquid items) and state clearly that duties are paid by the buyer.
+- [ ] Update the Shipping and Returns policies with international delivery times and how returns from abroad work.
+
 ## 7. Privacy and data (DPDP Act 2023 and Rules 2025)
 
 - [ ] Name a person responsible for privacy and add their contact to the Privacy Policy.
-- [ ] Marketing emails only with opt-in consent. The newsletter and signup forms already require it.
+- [ ] Marketing emails only with opt-in consent. The newsletter and signup forms already require it. Abandoned-cart reminders only go to shoppers who opted in and include a stop link.
+- [ ] Download a backup from Admin → Backup monthly and store it privately (it contains personal data).
 - [ ] Keep a simple record of which service providers hold customer data (Vercel, Neon, Resend, the payment gateway, couriers).
 - [ ] Have a breach response plan (see [SECURITY.md](../SECURITY.md)).
 - [ ] Decide retention periods and write them in the Privacy Policy.

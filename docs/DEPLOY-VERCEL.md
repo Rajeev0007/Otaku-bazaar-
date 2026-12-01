@@ -95,6 +95,15 @@ Admin → Store settings → Appearance → **Live wallpaper**: upload a looping
 - **Reward points:** on by default (2 points per ₹100, 1 point = ₹1, use up to 20% of an order). Change or switch off in Store settings → Reward points.
 - **Analytics:** Admin → **Analytics** works without any setup. To also use Google Analytics or Meta Pixel, paste the GA4 measurement ID (`G-…`) and/or Pixel ID in Store settings → Analytics & ads. They only load for visitors who accept the cookie banner, which appears once an ID is set.
 
+## Grow and protect the store
+
+- **Abandoned-cart reminders:** Store settings → *Abandoned-cart reminders* → on. One email per cart, sent a few hours after the shopper leaves (you choose how many), only to people who agreed to emails, with an optional coupon and a one-click stop link. Results appear in Analytics.
+- **Blog:** Admin → **Blog** → New post. Write in Markdown, add a cover and images, publish now or schedule. Posts appear at `/blog`, in the sitemap and in the RSS feed (`/blog/rss.xml`). Tag a post with an anime slug (e.g. `naruto`) to show matching products under it.
+- **Site errors:** Admin → **Site errors** lists errors customers hit (server and browser), grouped, with personal data removed. Super Admins get an email when a new one appears.
+- **Backup:** Admin → **Backup** → *Download backup* once a month, and test a Neon restore once (steps on that page).
+- **International orders:** Store settings → *International orders*. Pick countries, a flat shipping rate and delivery times. Customers abroad pay online in rupees (no COD). First turn on **International payments** in your Razorpay dashboard. Stripe isn't used: Stripe only accepts Indian businesses by invitation.
+- **Load test:** see [LOAD-TEST.md](LOAD-TEST.md).
+
 ## Optional
 
 - **Own domain:** Vercel → Settings → **Domains** → Add, then follow the DNS instructions. Links update automatically.

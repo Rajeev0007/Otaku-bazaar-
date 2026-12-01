@@ -78,6 +78,7 @@ export function HeaderClient({ storeName, logoUrl, categories, franchises, featu
             <Link href="/c/figures-collectibles" className={navLink}>Collectibles</Link>
             <Link href="/shop?new=1&sort=newest" className={navLink}>New</Link>
             <Link href="/c/gifts" className={navLink}>Gifts</Link>
+            <Link href="/blog" className={navLink}>Blog</Link>
             <Link href="/shop?sale=1&sort=discount" className={cn(navLink, "text-accent hover:text-accent")}>Sale</Link>
           </nav>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COUNTRIES } from "@/lib/checkout";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/session";
@@ -35,7 +36,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const o = await canViewOrder(number, user, sp.t);
   if (!o) notFound();
 
-  const addr = o.shippingAddress as { fullName: string; line1: string; line2?: string; landmark?: string; city: string; state: string; postalCode: string; phone: string };
+  const addr = o.shippingAddress as { fullName: string; line1: string; line2?: string; landmark?: string; city: string; state: string; postalCode: string; phone: string; country?: string };
   const c = o.currency;
   const reached = new Set(o.events.map((e) => e.status));
   const off = ["CANCELLED", "RETURNED", "REFUNDED", "DELIVERY_FAILED"].includes(o.status);
@@ -139,7 +140,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm">
             <h3 className="mb-2 font-semibold">Delivering to</h3>
             <p>{addr.fullName}</p>
-            <p className="text-muted">{[addr.line1, addr.line2, addr.landmark].filter(Boolean).join(", ")}<br />{addr.city}, {addr.state} {addr.postalCode}<br />{addr.phone}</p>
+            <p className="text-muted">{[addr.line1, addr.line2, addr.landmark].filter(Boolean).join(", ")}<br />{addr.city}, {addr.state} {addr.postalCode}{addr.country && addr.country !== "IN" && <>, <b>{COUNTRIES[addr.country] ?? addr.country}</b></>}<br />{addr.phone}</p>
           </div>
           <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm">
             <h3 className="mb-2 font-semibold">Payment</h3>

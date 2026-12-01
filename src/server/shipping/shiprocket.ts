@@ -50,6 +50,7 @@ export async function shipWithShiprocket(orderId: string, actorId: string) {
   const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: { include: { variant: { select: { weightGrams: true, product: { select: { weightGrams: true } } } } } } } });
   if (!nextStatuses(o.status).includes("SHIPPED")) throw new ShippingError(`This order is ${o.status.toLowerCase()} and can't be shipped.`);
   const a = o.shippingAddress as Record<string, string>;
+  if (a.country && a.country !== "IN") throw new ShippingError("This is an international order. Book it with your international courier, then mark it shipped with the tracking number.");
   const [first, ...rest] = (a.fullName ?? "").trim().split(/\s+/);
   const weightKg = Math.max(0.1, o.items.reduce((n, i) => n + (i.variant?.weightGrams ?? i.variant?.product.weightGrams ?? 250) * i.quantity, 0) / 1000);
   const phone = (a.phone || o.phone).replace(/\D/g, "").slice(-10);
