@@ -34,6 +34,7 @@ const config: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // JSON/API responses never need to run scripts.
       { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: apiCsp }] },
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // Keep private areas out of search engines even if linked from elsewhere.
       ...["/admin/:path*", "/account/:path*", "/order/:path*", "/setup", "/checkout/:path*", "/login/:path*"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     ];

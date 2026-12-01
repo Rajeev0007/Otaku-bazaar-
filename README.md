@@ -20,7 +20,7 @@ Premium anime merchandise store: Next.js 15 (App Router) · TypeScript · Tailwi
 - Editable policy page templates with clear `[placeholders]`. No business details are invented.
 
 **Anime themes**
-- Seven store themes (Classic dark/light, Shinobi Sunset, Cursed Energy, Sakura Night, Neo Tokyo, Manga Ink) with original animated backgrounds drawn on a canvas, speed-line and kanji hero decorations, brush-stroke headings and glowing or comic-panel product cards.
+- Nine store themes (Classic dark/light, Liquid Glass, Black Metal, Shinobi Sunset, Cursed Energy, Sakura Night, Neo Tokyo, Manga Ink) with original animated backgrounds drawn on a canvas, speed-line and kanji hero decorations, brush-stroke headings and glowing or comic-panel product cards. Fonts (Archivo and Dela Gothic One, both SIL Open Font License) are self-hosted in `public/fonts/`.
 - Your own live wallpaper: upload a looping video, GIF or image as the store background (darken, blur, per-theme, phone options).
 - The owner sets the default in Store settings; shoppers can pick their own if allowed. Animations respect "reduce motion" and pause in background tabs.
 

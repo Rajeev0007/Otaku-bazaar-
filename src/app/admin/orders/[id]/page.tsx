@@ -59,7 +59,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 .map(([k, v]) => <div key={String(k)} className="flex justify-between"><dt className="text-muted">{k}</dt><dd className="tabular-nums">{formatMoney(Number(v), c)}</dd></div>)}
               <div className="flex justify-between font-semibold"><dt>To collect / paid</dt><dd className="tabular-nums">{formatMoney(o.grandTotal, c)}</dd></div>
             </dl>
-            {o.giftWrap && <p className="mt-3 rounded-xl bg-accent-soft p-3 text-sm">🎁 Gift wrap{o.giftMessage && <>: “{o.giftMessage}”</>}</p>}
+            {o.giftWrap && <p className="mt-3 rounded-xl bg-accent-soft p-3 text-sm">Gift wrap{o.giftMessage && <>: “{o.giftMessage}”</>}</p>}
             {o.notes && <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">Customer note: {o.notes}</p>}
           </Card>
 

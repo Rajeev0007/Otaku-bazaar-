@@ -90,7 +90,7 @@ async function FranchiseTiles({ title }: { title: string }) {
   const list = await db.animeFranchise.findMany({ orderBy: [{ isTrending: "desc" }, { position: "asc" }], take: 10, include: { _count: { select: { products: { where: { status: "ACTIVE", OR: [{ launchAt: null }, { launchAt: { lte: new Date() } }] } } } } } });
   return (
     <section className="container-page py-10 sm:py-14">
-      <SectionHeading eyebrow="Trending anime" title={title} href="/anime" linkLabel="All series" />
+      <SectionHeading eyebrow="Trending anime" jp="トレンド" title={title} href="/anime" linkLabel="All series" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {list.map((f) => (
           <Link prefetch={false} key={f.slug} href={`/anime/${f.slug}`} className="group relative flex h-28 items-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:border-line-strong sm:h-36">
@@ -193,7 +193,7 @@ async function ValueProps() {
     ["truck", s.freeShippingThreshold > 0 ? `Free shipping over ${formatMoney(s.freeShippingThreshold, s.baseCurrency)}` : "Fast delivery", "Fast, tracked delivery across India"],
     ["refresh", "Easy returns", "7-day returns on eligible items"],
     ["shield", "Secure checkout", "UPI, cards, net banking & more"],
-    ["sparkles", "Premium quality", "Every piece checked before dispatch"],
+    ["sparkles", "Checked by hand", "Every piece inspected before it ships"],
   ];
   return (
     <section className="container-page py-10">
@@ -221,7 +221,7 @@ function Newsletter({ title, subtitle }: { title: string | null; subtitle: strin
         <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative grid items-center gap-8 lg:grid-cols-2">
           <div>
-            <p className="eyebrow mb-3">Newsletter</p>
+            <p className="eyebrow mb-3" data-jp="ニュース">Newsletter</p>
             <h2 className="text-3xl font-semibold">{title ?? "Get early access to drops"}</h2>
             {subtitle && <p className="mt-3 text-muted">{subtitle}</p>}
           </div>

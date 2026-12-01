@@ -120,7 +120,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
       <div className="container-page pt-4 sm:pt-6">
         <Breadcrumbs items={crumbs} className="mb-4 sm:mb-6" />
-        <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14 [&>*]:min-w-0">
           <ProductGallery images={product.images} videoUrl={product.videoUrl} name={product.name} badge={badge} />
 
           <div className="lg:sticky lg:top-24 lg:self-start">

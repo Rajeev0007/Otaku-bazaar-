@@ -96,7 +96,7 @@ async function emailGiftCard(giftCardId: string, code: string) {
       subject: `${gc.senderName ? `${gc.senderName} sent you` : "You've received"} a ${formatMoney(gc.initialValue, gc.currency)} Otaku Bazaar gift card`,
       text: `Gift card code: ${code}. Value ${formatMoney(gc.initialValue, gc.currency)}.${gc.message ? ` Message: ${gc.message}` : ""} Use it at checkout: ${appUrl("/shop")}`,
       html: emailLayout(
-        "A gift for you 🎁",
+        "A gift for you",
         `${gc.message ? `<p>“${esc(gc.message)}”${gc.senderName ? ` — ${esc(gc.senderName)}` : ""}</p>` : ""}<p style="font-size:22px;font-weight:700;letter-spacing:2px;padding:12px;background:#222;border-radius:12px;text-align:center">${esc(code)}</p><p>Value: <b>${formatMoney(gc.initialValue, gc.currency)}</b>${gc.expiresAt ? ` · valid until ${gc.expiresAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}. Enter the code at checkout.</p>${button(appUrl("/shop"), "Start shopping")}`,
       ),
     });

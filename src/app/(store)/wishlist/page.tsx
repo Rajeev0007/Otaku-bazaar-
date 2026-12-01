@@ -14,6 +14,7 @@ export default async function WishlistPage() {
   if (!user) {
     return (
       <div className="container-page py-10">
+        <h1 className="sr-only">Wishlist</h1>
         <EmptyState
           icon="heart"
           title="Save your favourites"

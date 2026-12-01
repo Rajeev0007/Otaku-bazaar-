@@ -77,7 +77,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-muted">All caught up. Nothing needs your attention right now. 🎉</p>
+            <p className="mt-3 text-sm text-muted">All caught up. Nothing needs your attention right now.</p>
           )}
         </div>
       </section>

@@ -50,8 +50,12 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent sm:hidden" />
             <div className="anime-hero-deco" aria-hidden />
             <div className="relative z-[2] flex h-full max-w-2xl flex-col justify-end p-6 pb-16 sm:justify-center sm:p-12 lg:p-16">
-              <p className={cn("eyebrow mb-4 text-white/70", idx === i && "animate-fade-up")}>The Otaku Bazaar</p>
-              <h1 className={cn("text-4xl font-semibold leading-[1.05] text-white sm:text-5xl lg:text-6xl", idx === i && "animate-fade-up [animation-delay:80ms]")}>{s.title}</h1>
+              <p className={cn("eyebrow mb-4 text-white/70", idx === i && "animate-fade-up")} data-jp="オタク バザール">The Otaku Bazaar</p>
+              {/* One h1 per page: the first slide's title; the others are h2. */}
+              {(() => {
+                const H = idx === 0 ? "h1" : "h2";
+                return <H className={cn("text-4xl font-semibold leading-[1.05] text-white sm:text-5xl lg:text-6xl", idx === i && "animate-fade-up [animation-delay:80ms]")}>{s.title}</H>;
+              })()}
               {s.subtitle && <p className={cn("mt-4 max-w-md text-base text-white/75 sm:text-lg", idx === i && "animate-fade-up [animation-delay:160ms]")}>{s.subtitle}</p>}
               {s.ctaHref && (
                 <div className={cn("mt-8 flex flex-wrap gap-3", idx === i && "animate-fade-up [animation-delay:240ms]")}>

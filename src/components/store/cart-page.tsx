@@ -130,7 +130,7 @@ function GiftOptions({ giftWrap, message, price, onSaved }: { giftWrap: boolean;
       <div className="space-y-3 px-4 pb-4">
         <label className="flex items-center gap-2.5 text-sm">
           <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-          Add premium gift wrap (+{price})
+          Add gift wrap (+{price})
         </label>
         <textarea value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={300} rows={3} placeholder="Gift message (printed on a card, prices hidden)" className="w-full rounded-xl border border-line bg-surface-2 p-3 text-sm outline-none focus:border-accent" aria-label="Gift message" />
         <button

@@ -55,7 +55,7 @@ export const config = {
   // Pages only: skip static assets, images, Next internals, webhooks and the health check.
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|api/|media/|demo-art/|favicon|apple-touch-icon|img/|uploads/|robots.txt|sitemap.xml).*)",
+      source: "/((?!_next/static|_next/image|api/|media/|demo-art/|fonts/|favicon|apple-touch-icon|img/|uploads/|robots.txt|sitemap.xml).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],
