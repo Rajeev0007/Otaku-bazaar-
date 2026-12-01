@@ -26,7 +26,7 @@ export async function confirmTwoStepAction(_: TwoStepState, form: FormData): Pro
   const user = await getCurrentUser();
   if (!user) return { error: "Please sign in." };
   try {
-    const codes = await confirmTwoStepSetup(user.id, String(form.get("code") ?? "").slice(0, 12));
+    const codes = await confirmTwoStepSetup(user.id, String(form.get("code") ?? "").slice(0, 12), { password: String(form.get("password") ?? "").slice(0, 200), keepSessionId: user.sessionId });
     revalidatePath("/account/security");
     return { codes, message: "Two-step sign-in is on." };
   } catch (err) {

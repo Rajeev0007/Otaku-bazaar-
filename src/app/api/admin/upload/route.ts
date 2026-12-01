@@ -8,13 +8,16 @@ import { audit } from "@/server/audit";
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
-    const user = await assertPermission("products.write");
+    // Backgrounds (live wallpapers) change the whole store's look, so they need settings access.
+    const background = new URL(req.url).searchParams.get("purpose") === "background";
+    const user = await assertPermission(background ? "settings.write" : "products.write");
     await enforceRateLimit(`upload:${user.id}`, 60, 60 * 10);
+    if (Number(req.headers.get("content-length") ?? 0) > 4.4 * 1024 * 1024) return NextResponse.json({ error: "That file is too large. Use one under 4 MB." }, { status: 413 });
     const form = await req.formData();
-    const files = form.getAll("file").filter((f): f is File => f instanceof File).slice(0, 10);
+    const files = form.getAll("file").filter((f): f is File => f instanceof File).slice(0, background ? 1 : 10);
     if (!files.length) return NextResponse.json({ error: "No file received." }, { status: 400 });
     const uploaded = [];
-    for (const f of files) uploaded.push(await storeImage(f));
+    for (const f of files) uploaded.push(await storeImage(f, background ? "backgrounds" : "products", { background }));
     await audit({ actorId: user.id, action: "media.upload", entityType: "Media", data: { urls: uploaded.map((u) => u.url) } });
     return NextResponse.json({ files: uploaded });
   } catch (err) {

@@ -20,12 +20,12 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   return getUserBySessionToken(token);
 });
 
-export async function startSession(userId: string) {
+export async function startSession(userId: string, opts: { twoStep?: boolean } = {}) {
   const jar = await cookies();
   // Signing in again replaces the old session instead of leaving it valid.
   const previous = jar.get(SESSION_COOKIE)?.value;
   if (previous) await revokeSessionToken(previous);
-  const { token, expiresAt } = await createSessionRecord(userId, { ip: await clientIp(), userAgent: await userAgent() });
+  const { token, expiresAt } = await createSessionRecord(userId, { ip: await clientIp(), userAgent: await userAgent(), twoStep: opts.twoStep });
   jar.set(SESSION_COOKIE, token, { httpOnly: true, secure, sameSite: "lax", path: "/", expires: expiresAt });
 
   // Guest cart follows the shopper into their account.
@@ -96,7 +96,7 @@ export async function requireStaff(permission?: Permission, next = "/admin"): Pr
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (!user.isStaff || (permission && !hasPermission(user.permissions, permission))) redirect("/forbidden");
-  if (!user.twoStep && (await staffTwoStepRequired())) redirect("/account/security?required=1");
+  if (!(await staffTwoStepOk(user))) redirect(user.twoStep ? "/login?error=two_step_again&next=%2Fadmin" : "/account/security?required=1");
   return user;
 }
 
@@ -104,7 +104,7 @@ export async function requireStaff(permission?: Permission, next = "/admin"): Pr
 export async function assertPermission(permission: Permission): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user || !user.isStaff || !hasPermission(user.permissions, permission)) throw new ForbiddenError();
-  if (!user.twoStep && (await staffTwoStepRequired())) throw new ForbiddenError();
+  if (!(await staffTwoStepOk(user))) throw new ForbiddenError();
   return user;
 }
 
@@ -112,7 +112,12 @@ export function can(user: SessionUser | null, permission: Permission) {
   return !!user?.isStaff && hasPermission(user.permissions, permission);
 }
 
-async function staffTwoStepRequired() {
+/**
+ * Admin access: if the account has two-step on, this session must have passed it (sessions from before it
+ * was enabled don't count). If the owner requires two-step for staff, accounts without it are refused.
+ */
+async function staffTwoStepOk(user: SessionUser) {
+  if (user.twoStep) return user.twoStepVerified;
   const { getStoreSettings } = await import("@/server/settings");
-  return (await getStoreSettings()).security.requireStaffTwoStep;
+  return !(await getStoreSettings()).security.requireStaffTwoStep;
 }

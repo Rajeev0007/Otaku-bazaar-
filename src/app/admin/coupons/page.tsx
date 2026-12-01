@@ -31,7 +31,7 @@ export default async function CouponsAdmin({ searchParams }: { searchParams: Pro
                 <td className="px-4 py-3 font-mono font-semibold">{c.code}</td>
                 <td className="px-4 py-3">{describe(c)}</td>
                 <td className="px-4 py-3 text-xs text-muted">
-                  {[c.minSubtotal && `min ${formatMoney(c.minSubtotal, "INR")}`, c.maxDiscount && `max ${formatMoney(c.maxDiscount, "INR")}`, c.firstOrderOnly && "first order", c.perCustomerLimit && `${c.perCustomerLimit}/customer`, (c.categoryIds.length || c.franchiseIds.length) && "selected items", c.endsAt && `until ${c.endsAt.toLocaleDateString("en-IN")}`].filter(Boolean).join(" · ") || "—"}
+                  {[c.minSubtotal && `min ${formatMoney(c.minSubtotal, "INR")}`, c.maxDiscount && `max ${formatMoney(c.maxDiscount, "INR")}`, c.firstOrderOnly && "first order", c.perCustomerLimit && `${c.perCustomerLimit}/customer`, (c.categoryIds.length || c.franchiseIds.length) && "selected items", c.endsAt && `until ${c.endsAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`].filter(Boolean).join(" · ") || "—"}
                 </td>
                 <td className="px-4 py-3 tabular-nums">{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ""}</td>
                 <td className="px-4 py-3 text-xs">{live ? <span className="text-success">Live</span> : <span className="text-muted">Off</span>}</td>

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { InventoryReason, ProductStatus } from "@prisma/client";
 import { assertPermission, ForbiddenError } from "@/server/auth/session";
@@ -15,10 +17,12 @@ import type { Permission } from "@/server/auth/permissions";
 
 export type AdminResult<T = undefined> = { ok: true; message?: string; data?: T } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
-/** Fire-and-forget back-in-stock emails after anything that may add stock. */
+/** Back-in-stock emails run after the response is sent, so admin saves never wait on (or time out from) email. */
 async function afterStockChange() {
-  const { sendDueStockAlerts } = await import("@/server/inventory/alerts");
-  await sendDueStockAlerts().catch((e) => console.error("[stock alerts]", e));
+  after(async () => {
+    const { sendDueStockAlerts } = await import("@/server/inventory/alerts");
+    await sendDueStockAlerts(50).catch((e) => console.error("[stock alerts]", e));
+  });
 }
 
 async function guarded<T>(permission: Permission, fn: (actorId: string) => Promise<AdminResult<T>>): Promise<AdminResult<T>> {
@@ -29,6 +33,10 @@ async function guarded<T>(permission: Permission, fn: (actorId: string) => Promi
     if (err instanceof ForbiddenError) return { ok: false, error: err.message };
     if (err instanceof z.ZodError) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrors(err) };
     if (err instanceof AdminError || err instanceof InventoryError) return { ok: false, error: err.message };
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const field = String((err.meta?.target as string[] | string | undefined) ?? "").replace(/[\[\]"]/g, "");
+      return { ok: false, error: `That ${field || "value"} is already used. Choose a different one.` };
+    }
     console.error("[admin]", err);
     return { ok: false, error: "Something went wrong. Nothing was saved." };
   }
@@ -270,15 +278,20 @@ export async function savePageAction(raw: unknown): Promise<AdminResult> {
 export async function saveSettingsAction(raw: unknown): Promise<AdminResult> {
   return guarded("settings.write", async (actorId) => {
     const parsed = storeSettingsSchema.partial().parse(raw);
-    // Only keys that were sent: zod fills defaults for missing optional keys, which would reset other settings.
-    const sent = new Set(Object.keys((raw ?? {}) as object));
-    const patch = Object.fromEntries(Object.entries(parsed).filter(([k]) => sent.has(k))) as typeof parsed;
+    // Only keys that were actually sent, at every level: zod fills in defaults for missing keys, which would
+    // otherwise reset settings the admin didn't touch. updateStoreSettings deep-merges the rest.
+    const patch = pickSent(parsed, raw) as typeof parsed;
     // Links that the schema dropped as unsafe (javascript:, data:, //host, http://): tell the admin instead of saving blanks.
     const r = (raw ?? {}) as { logoUrl?: unknown; announcements?: { href?: unknown }[]; social?: Record<string, unknown> };
     const bad: string[] = [];
     if (typeof r.logoUrl === "string" && r.logoUrl.trim() && patch.logoUrl !== r.logoUrl.trim()) bad.push("Logo URL");
     r.announcements?.forEach((a, i) => typeof a?.href === "string" && a.href.trim() && patch.announcements?.[i]?.href !== a.href.trim() && bad.push(`Announcement ${i + 1} link`));
     for (const [k, v] of Object.entries(r.social ?? {})) if (typeof v === "string" && v.trim() && (patch.social as Record<string, string> | undefined)?.[k] !== v.trim()) bad.push(`${k} link`);
+    const bg = (r as { appearance?: { background?: { url?: unknown; posterUrl?: unknown } } }).appearance?.background;
+    for (const [k, label] of [["url", "Background file link"], ["posterUrl", "Background still image link"]] as const) {
+      const v = bg?.[k];
+      if (typeof v === "string" && v.trim() && patch.appearance?.background?.[k] !== v.trim()) bad.push(label);
+    }
     if (bad.length) return { ok: false, error: `Use a page path like /shop or a full https:// link for: ${bad.join(", ")}.` };
     if (patch.security?.requireStaffTwoStep) {
       const me = await db.user.findUniqueOrThrow({ where: { id: actorId }, select: { totpEnabledAt: true } });
@@ -769,4 +782,12 @@ export async function resetStaffTwoStepAction(userId: string): Promise<AdminResu
     revalidatePath("/admin/staff");
     return { ok: true, message: "Two-step sign-in reset. They've been signed out." };
   });
+}
+
+/** Keeps only keys present in `raw` (recursively for plain objects). Arrays and values are taken as sent. */
+function pickSent(parsed: unknown, raw: unknown): unknown {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !raw || typeof raw !== "object" || Array.isArray(raw)) return parsed;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(raw as object)) if (k in (parsed as object)) out[k] = pickSent((parsed as Record<string, unknown>)[k], (raw as Record<string, unknown>)[k]);
+  return out;
 }

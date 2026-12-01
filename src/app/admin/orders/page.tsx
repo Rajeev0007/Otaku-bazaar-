@@ -69,7 +69,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
               <td className="px-4 py-3 text-xs">{o.paymentMethod === "cod" ? "COD" : "Online"} · <span className="text-muted">{o.paymentStatus.toLowerCase()}</span></td>
               <td className="px-4 py-3 tabular-nums">{o._count.items}</td>
               <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums">{formatMoney(o.grandTotal, o.currency)}</td>
-              <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{o.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
             </tr>
           );
         })}

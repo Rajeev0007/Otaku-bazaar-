@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { configProblems } from "@/lib/env";
 
 const isProd = process.env.NODE_ENV === "production";
-const mediaHost = process.env.MEDIA_PUBLIC_HOST;
 
 /**
  * Content Security Policy with a fresh nonce per request. Only scripts carrying the nonce (Next.js's own,
@@ -15,8 +14,10 @@ function csp(nonce: string) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com https://www.googletagmanager.com https://connect.facebook.net`,
     "frame-src https://api.razorpay.com https://checkout.razorpay.com",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob:${mediaHost ? ` https://${mediaHost}` : ""} https://*.public.blob.vercel-storage.com https://lh3.googleusercontent.com https://*.razorpay.com https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com`,
-    `media-src 'self'${mediaHost ? ` https://${mediaHost}` : ""} https://*.public.blob.vercel-storage.com`,
+    // Images and videos may come from any https host the owner links (e.g. a background wallpaper);
+    // media can't run script, and script-src stays locked down.
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
     "font-src 'self' data:",
     "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net",
     "frame-ancestors 'none'",

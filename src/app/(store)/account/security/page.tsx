@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/session";
+import { db } from "@/server/db";
 import { TwoStepSettings } from "@/components/account/two-step";
 import { FormError, FormSuccess } from "@/components/ui/field";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Sign-in & security", robots: { index
 export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ required?: string; recovery_used?: string }> }) {
   const user = await requireUser("/account/security");
   const sp = await searchParams;
+  const hasPassword = !!(await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } })).passwordHash;
   return (
     <div className="container-page max-w-3xl py-10">
       <Link href="/account" className="text-sm text-muted hover:text-fg">← My account</Link>
@@ -20,7 +22,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
       <section className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-6">
         <h2 className="text-lg font-semibold">Two-step sign-in</h2>
         <div className="mt-4">
-          <TwoStepSettings enabled={user.twoStep} />
+          <TwoStepSettings enabled={user.twoStep} hasPassword={hasPassword} />
         </div>
       </section>
     </div>

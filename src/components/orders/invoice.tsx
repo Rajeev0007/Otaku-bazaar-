@@ -28,7 +28,7 @@ export function Invoice({ order, items, settings, kind = "invoice" }: { order: O
           <div className="text-right">
             <p className="text-lg font-bold">{kind === "invoice" ? "Tax Invoice" : "Packing Slip"}</p>
             <p>No. {order.number}</p>
-            <p>Date {(order.placedAt ?? order.createdAt).toLocaleDateString("en-IN")}</p>
+            <p>Date {(order.placedAt ?? order.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
             <p>Payment: {order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod === "giftcard" ? "Gift card" : "Prepaid"}</p>
           </div>
         </header>

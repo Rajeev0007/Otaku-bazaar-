@@ -8,7 +8,7 @@ describe("themes", () => {
     expect(themeById("nope").id).toBe("classic");
   });
   it("defaults appearance settings and rejects unknown themes", () => {
-    expect(storeSettingsSchema.parse({}).appearance).toEqual({ theme: "classic", shopperChoice: true, wallpapers: true });
+    expect(storeSettingsSchema.parse({}).appearance).toMatchObject({ theme: "classic", shopperChoice: true, wallpapers: true, background: { enabled: false } });
     expect(storeSettingsSchema.safeParse({ appearance: { theme: "<script>" } }).success).toBe(false);
   });
   it("boot script only embeds known theme ids", () => {

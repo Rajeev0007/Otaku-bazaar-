@@ -80,7 +80,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <ul className="mt-4 divide-y divide-line text-sm">
                 {pointHistory.map((p) => (
                   <li key={p.id} className="flex justify-between py-2">
-                    <span className="text-muted">{({ PURCHASE: "Order delivered", REDEEM: "Used on order", REDEEM_REFUND: "Returned (order cancelled)", SIGNUP_BONUS: "Welcome bonus", ADJUSTMENT: "Adjustment" } as Record<string, string>)[p.reason] ?? p.reason} · {p.createdAt.toLocaleDateString("en-IN")}</span>
+                    <span className="text-muted">{({ PURCHASE: "Order delivered", REDEEM: "Used on order", REDEEM_REFUND: "Returned (order cancelled)", SIGNUP_BONUS: "Welcome bonus", ADJUSTMENT: "Adjustment" } as Record<string, string>)[p.reason] ?? p.reason} · {p.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     <span className={p.points > 0 ? "font-medium text-success" : "font-medium"}>{p.points > 0 ? "+" : ""}{p.points}</span>
                   </li>
                 ))}
@@ -106,7 +106,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <li key={s.id} className="flex items-center justify-between gap-4 py-3">
                 <span className="min-w-0 truncate">{describeAgent(s.userAgent)}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {s.id === user.sessionId ? <span className="font-semibold text-success">This device</span> : `Active ${s.lastSeenAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
+                  {s.id === user.sessionId ? <span className="font-semibold text-success">This device</span> : `Active ${s.lastSeenAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}`}
                 </span>
               </li>
             ))}

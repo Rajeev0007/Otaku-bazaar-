@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/session";
 import { canViewOrder } from "@/server/orders/access";
 import { releaseExpiredReservations, RESERVATION_MINUTES } from "@/server/orders/service";
+import { db as database } from "@/server/db";
 import { ORDER_STATUS_LABEL, TIMELINE } from "@/lib/checkout";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,15 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ t?: string; placed?: string; unpaid?: string; verify?: string }> }) {
   const { number } = await params;
   const sp = await searchParams;
-  await releaseExpiredReservations();
+  // Swap the emailed ?t= token for a cookie and drop it from the URL.
+  if (sp.t) {
+    const q = new URLSearchParams({ t: sp.t.slice(0, 200) });
+    for (const k of ["placed", "unpaid", "verify"] as const) if (sp[k]) q.set(k, "1");
+    redirect(`/order/${encodeURIComponent(number)}/open?${q}`);
+  }
+  // Only this order's expired hold, not the whole store (keeps anonymous page views cheap).
+  const pending = /^OB\d{6}-[A-Z0-9]{5}$/.test(number) ? await database.order.findUnique({ where: { number }, select: { id: true, status: true } }) : null;
+  if (pending?.status === "PENDING_PAYMENT") await releaseExpiredReservations(new Date(), pending.id);
   const user = await getCurrentUser();
   const o = await canViewOrder(number, user, sp.t);
   if (!o) notFound();
@@ -55,11 +64,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div>
           <p className="eyebrow mb-1">Order</p>
           <h2 className="text-2xl font-semibold">{o.number}</h2>
-          <p className="text-sm text-muted">Placed {o.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+          <p className="text-sm text-muted">Placed {o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</p>
         </div>
         <div className="flex gap-2">
           {o.status !== "PENDING_PAYMENT" && o.status !== "CANCELLED" && (
-            <Link href={`/order/${o.number}/invoice${sp.t ? `?t=${encodeURIComponent(sp.t)}` : ""}`} className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
+            <Link href={`/order/${o.number}/invoice`} className="rounded-full border border-line px-4 py-2 text-sm hover:bg-surface-2">Invoice</Link>
           )}
           <span className={cn("rounded-full px-3 py-2 text-sm font-semibold", off ? "bg-danger/15 text-danger" : o.status === "PENDING_PAYMENT" ? "bg-warning/15 text-warning" : "bg-success/15 text-success")}>{ORDER_STATUS_LABEL[o.status]}</span>
         </div>
@@ -68,7 +77,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {o.status === "PENDING_PAYMENT" && (
         <div className="mb-6 rounded-[var(--radius-card)] border border-warning/30 bg-warning/5 p-5">
           <p className="font-semibold">Payment not completed</p>
-          <p className="mt-1 text-sm text-muted">Your items are reserved until {expiresAt.toLocaleTimeString("en-IN", { timeStyle: "short" })}. Complete payment to confirm the order. If money was debited, it will be confirmed automatically.</p>
+          <p className="mt-1 text-sm text-muted">Your items are reserved until {expiresAt.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" })}. Complete payment to confirm the order. If money was debited, it will be confirmed automatically.</p>
           <div className="mt-4"><PayNow number={o.number} total={formatMoney(o.grandTotal, c)} email={o.email} phone={o.phone} name={addr.fullName} /></div>
         </div>
       )}
@@ -147,7 +156,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   <li key={e.id}>
                     <p className="font-medium">{ORDER_STATUS_LABEL[e.status]}</p>
                     {e.message && <p className="text-xs text-muted">{e.message}</p>}
-                    <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+                    <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</p>
                   </li>
                 ))}
               </ol>

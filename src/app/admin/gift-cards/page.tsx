@@ -25,11 +25,11 @@ export default async function GiftCardsAdmin() {
         <Table head={["Card", "Value", "Balance", "Recipient", "Expires", ""]} empty={!cards.length && <p className="p-6 text-center text-sm text-muted">No gift cards yet.</p>}>
           {cards.map((g) => (
             <tr key={g.id}>
-              <td className="px-4 py-3 font-mono">••••{g.last4}<span className="block text-xs text-muted">{g.createdAt.toLocaleDateString("en-IN")}</span></td>
+              <td className="px-4 py-3 font-mono">••••{g.last4}<span className="block text-xs text-muted">{g.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span></td>
               <td className="px-4 py-3 tabular-nums">{formatMoney(g.initialValue, g.currency)}</td>
               <td className="px-4 py-3 font-medium tabular-nums">{formatMoney(g.balance, g.currency)}</td>
               <td className="px-4 py-3 text-xs text-muted">{g.recipientEmail ?? "—"}{g.message && <span className="block truncate">“{g.message}”</span>}</td>
-              <td className="px-4 py-3 text-xs">{g.expiresAt ? <span className={g.expiresAt < now ? "text-danger" : ""}>{g.expiresAt.toLocaleDateString("en-IN")}</span> : "Never"}</td>
+              <td className="px-4 py-3 text-xs">{g.expiresAt ? <span className={g.expiresAt < now ? "text-danger" : ""}>{g.expiresAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span> : "Never"}</td>
               <td className="px-4 py-3">
                 <ActionButton action={setGiftCardActiveAction.bind(null, g.id, !g.isActive)} className={`rounded-full px-3 py-1 text-xs ${g.isActive ? "border border-line" : "bg-danger/15 text-danger"}`}>{g.isActive ? "Disable" : "Disabled · enable"}</ActionButton>
               </td>

@@ -39,7 +39,7 @@ export default async function StaffPage() {
                   <span className="font-semibold text-warning">Off</span>
                 )}
               </td>
-              <td className="px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) ?? "Never"}</td>
+              <td className="px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) ?? "Never"}</td>
               <td className="px-4 py-3">
                 <StaffRoleForm roles={roleOptions} email={u.email} current={u.roles.map((r) => r.role.key)} compact />
               </td>

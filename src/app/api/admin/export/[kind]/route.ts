@@ -1,14 +1,18 @@
 import { assertPermission, ForbiddenError } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
+import type { Prisma } from "@prisma/client";
 
 // CSV exports for the admin. Values starting with = + - @ are prefixed to block spreadsheet formula injection.
 function cell(v: unknown) {
-  let s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : String(v);
+  // Dates in India time (what the owner and GST filings use), e.g. "2026-12-01 09:30".
+  let s = v === null || v === undefined ? "" : v instanceof Date ? ist.format(v).replace(",", "") : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
-const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+const ist = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+// The byte-order mark makes Excel read names in any language correctly.
+const csv = (rows: unknown[][]) => "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ kind: string }> }) {
   const { kind } = await ctx.params;
@@ -32,7 +36,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string }
       body = csv([["email", "name", "phone", "status", "verified", "marketing_opt_in", "orders", "tags", "joined"], ...users.map((u) => [u.email, u.name, u.phone, u.status, !!u.emailVerifiedAt, u.marketingOptIn, u._count.orders, u.tags.join(" "), u.createdAt])]);
     } else if (kind === "orders") {
       actorId = (await assertPermission("orders.read")).id;
-      const orders = await db.order.findMany({ orderBy: { createdAt: "asc" }, include: { items: true } });
+      // Read in pages so large stores don't load every order (and item) in one query.
+      const orders: Prisma.OrderGetPayload<{ include: { items: true } }>[] = [];
+      for (let cursor: string | undefined; ; ) {
+        const page = await db.order.findMany({ orderBy: { id: "asc" }, include: { items: true }, take: 1000, ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}) });
+        orders.push(...page);
+        if (page.length < 1000) break;
+        cursor = page.at(-1)!.id;
+      }
+      orders.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
       body = csv([
         ["number", "date", "status", "payment_method", "payment_status", "email", "phone", "name", "city", "state", "pin", "items", "subtotal", "discount", "coupon", "shipping", "cod_fee", "gift_wrap", "tax", "total"],
         ...orders.map((o) => {

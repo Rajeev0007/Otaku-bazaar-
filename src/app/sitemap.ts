@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/server/db";
 import { appUrl } from "@/lib/utils";
+import { visibleWhere } from "@/server/catalog/queries";
 
 // Rendered on request so builds never need database access.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, categories, franchises, collections, pages] = await Promise.all([
-    db.product.findMany({ where: { status: "ACTIVE" }, select: { slug: true, updatedAt: true } }),
+    db.product.findMany({ where: { ...visibleWhere(), variants: { some: { isActive: true } } }, select: { slug: true, updatedAt: true }, take: 45_000 }),
     db.category.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
     db.animeFranchise.findMany({ select: { slug: true, updatedAt: true } }),
     db.collection.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),

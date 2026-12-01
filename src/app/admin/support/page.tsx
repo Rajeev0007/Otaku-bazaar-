@@ -36,7 +36,7 @@ export default async function SupportAdmin({ searchParams }: { searchParams: Pro
             <td className="px-4 py-3 text-sm">{t.name}<span className="block text-xs text-muted">{t.email}</span></td>
             <td className="px-4 py-3 text-xs">{TICKET_CATEGORIES[t.category as keyof typeof TICKET_CATEGORIES] ?? t.category}</td>
             <td className={`px-4 py-3 text-xs ${PRIO[t.priority]}`}>{t.priority.toLowerCase()}</td>
-            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{t.updatedAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{t.updatedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
           </tr>
         ))}
       </Table>

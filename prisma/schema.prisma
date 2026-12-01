@@ -104,6 +104,8 @@ model Session {
   ip         String?
   userAgent  String?
   lastSeenAt DateTime @default(now())
+  // Set when this session passed the authenticator-app check (admin access requires it when two-step is on).
+  twoStepAt  DateTime?
   createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

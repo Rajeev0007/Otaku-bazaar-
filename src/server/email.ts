@@ -38,7 +38,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
       template: email.template,
       recipient: email.to,
       subject: email.subject,
-      body: email.text,
+      body: redactSecrets(email.text),
     },
   });
 
@@ -80,4 +80,11 @@ export async function sendEmail(email: Email): Promise<boolean> {
 export function maskEmail(e: string) {
   const [u, d] = e.split("@");
   return d ? `${(u ?? "").slice(0, 1)}***@${d}` : "***";
+}
+
+/** The stored copy of an email must not contain working secrets (reset/verify/order links, gift card codes). */
+export function redactSecrets(text: string) {
+  return text
+    .replace(/([?&](?:t|token)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/\bOBGC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, "OBGC-****-****-****");
 }

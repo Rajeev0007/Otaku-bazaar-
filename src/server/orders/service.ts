@@ -20,7 +20,7 @@ export class OrderError extends Error {}
 export class UnknownPaymentError extends Error {}
 
 /** Row lock on the order so cancel, payment confirmation and status changes can't interleave. */
-async function lockOrder(tx: Tx, orderId: string) {
+export async function lockOrder(tx: Tx, orderId: string) {
   await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
 }
 
@@ -344,8 +344,8 @@ export async function markRazorpayPaymentFailed(razorpayOrderId: string, reason:
 }
 
 /** Cancels unpaid online orders whose stock hold has expired, and frees the stock. */
-export async function releaseExpiredReservations(now = new Date()) {
-  const expired = await db.inventoryReservation.findMany({ where: { releasedAt: null, expiresAt: { lt: now }, order: { status: "PENDING_PAYMENT" } }, select: { orderId: true }, distinct: ["orderId"], orderBy: { expiresAt: "asc" }, take: 50 });
+export async function releaseExpiredReservations(now = new Date(), onlyOrderId?: string) {
+  const expired = await db.inventoryReservation.findMany({ where: { releasedAt: null, expiresAt: { lt: now }, order: { status: "PENDING_PAYMENT" }, ...(onlyOrderId ? { orderId: onlyOrderId } : {}) }, select: { orderId: true }, distinct: ["orderId"], orderBy: { expiresAt: "asc" }, take: 50 });
   let released = 0;
   for (const r of expired) {
     try {
@@ -519,7 +519,7 @@ async function sendOrderConfirmation(orderId: string, token: string | null) {
     const { appUrl } = await import("@/lib/utils");
     const { formatMoney } = await import("@/lib/money");
     const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
-    const link = appUrl(`/order/${o.number}${token ? `?t=${encodeURIComponent(token)}` : ""}`);
+    const link = appUrl(token ? `/order/${o.number}/open?t=${encodeURIComponent(token)}` : `/order/${o.number}`);
     const rows = o.items.map((i) => `<tr><td style="padding:4px 0">${esc(i.productName)} <span style="color:#888">(${esc(i.variantTitle)}) × ${i.quantity}</span></td><td align="right">${formatMoney(i.total, o.currency)}</td></tr>`).join("");
     await sendEmail({
       to: o.email,

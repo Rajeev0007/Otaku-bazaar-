@@ -51,7 +51,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
               <ul className="divide-y divide-line text-sm">
                 {u.orders.map((o) => (
                   <li key={o.id} className="flex justify-between py-2">
-                    <span>#{o.number} · {o.createdAt.toLocaleDateString("en-IN")}</span>
+                    <span>#{o.number} · {o.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     <span>{formatMoney(o.grandTotal, o.currency)} · {o.status.toLowerCase()}</span>
                   </li>
                 ))}
@@ -101,11 +101,11 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           <Card title="Account">
             <dl className="space-y-2 text-sm">
               <Row k="Status" v={<StatusPill status={u.status} />} />
-              <Row k="Email verified" v={u.emailVerifiedAt ? u.emailVerifiedAt.toLocaleDateString("en-IN") : "No"} />
+              <Row k="Email verified" v={u.emailVerifiedAt ? u.emailVerifiedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }) : "No"} />
               <Row k="Phone" v={u.phone ?? "—"} />
               <Row k="Marketing emails" v={u.marketingOptIn ? "Opted in" : "No"} />
-              <Row k="Joined" v={u.createdAt.toLocaleDateString("en-IN")} />
-              <Row k="Last sign-in" v={u.lastLoginAt?.toLocaleString("en-IN") ?? "—"} />
+              <Row k="Joined" v={u.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} />
+              <Row k="Last sign-in" v={u.lastLoginAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) ?? "—"} />
               <Row k="Active sessions" v={u.sessions.length} />
               <Row k="Staff" v={u.isStaff ? "Yes" : "No"} />
             </dl>
@@ -118,7 +118,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           <Card title={`Reward points · ${points}`}>
             {pointHistory.length > 0 && (
               <ul className="mb-3 space-y-1 text-xs text-muted">
-                {pointHistory.map((p) => <li key={p.id} className="flex justify-between"><span>{p.reason.toLowerCase().replace("_", " ")} · {p.createdAt.toLocaleDateString("en-IN")}</span><span className={p.points > 0 ? "text-success" : ""}>{p.points > 0 ? "+" : ""}{p.points}</span></li>)}
+                {pointHistory.map((p) => <li key={p.id} className="flex justify-between"><span>{p.reason.toLowerCase().replace("_", " ")} · {p.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span><span className={p.points > 0 ? "text-success" : ""}>{p.points > 0 ? "+" : ""}{p.points}</span></li>)}
               </ul>
             )}
             {writable && (
@@ -143,7 +143,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           <Card title="History">
             {history.length ? (
               <ul className="space-y-1.5 text-xs text-muted">
-                {history.map((h) => <li key={h.id}>{h.createdAt.toLocaleDateString("en-IN")} · {h.action} · {h.actor?.email ?? "system"}</li>)}
+                {history.map((h) => <li key={h.id}>{h.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} · {h.action} · {h.actor?.email ?? "system"}</li>)}
               </ul>
             ) : (
               <p className="text-sm text-muted">No admin actions.</p>

@@ -41,7 +41,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
 }
 
 /** Account → Security: turn two-step on/off, new recovery codes. */
-export function TwoStepSettings({ enabled }: { enabled: boolean }) {
+export function TwoStepSettings({ enabled, hasPassword }: { enabled: boolean; hasPassword: boolean }) {
   const router = useRouter();
   const [setup, setSetup] = useState<TwoStepState>(null);
   const [starting, start] = useTransition();
@@ -107,6 +107,11 @@ export function TwoStepSettings({ enabled }: { enabled: boolean }) {
         </ol>
         <FormError message={confirmState?.error} />
         <Field label="6-digit code" htmlFor="setup-code"><Input id="setup-code" name="code" {...codeInput} /></Field>
+        {hasPassword && (
+          <Field label="Your password" htmlFor="setup-pw" hint="Confirms it's really you.">
+            <Input id="setup-pw" name="password" type="password" autoComplete="current-password" required />
+          </Field>
+        )}
         <Button type="submit" loading={confirming}>Confirm and turn on</Button>
       </form>
     </div>

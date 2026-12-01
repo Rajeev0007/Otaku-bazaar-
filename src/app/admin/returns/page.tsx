@@ -65,7 +65,7 @@ export default async function ReturnsAdmin({ searchParams }: { searchParams: Pro
                     <span className="ml-2 rounded-full bg-surface-3 px-2 py-0.5 text-xs font-medium">{r.status.toLowerCase().replace("_", " ")}</span>
                   </p>
                   <p className="text-xs text-muted">
-                    Order <Link href={`/admin/orders/${r.order.id}`} className="font-mono hover:underline">{r.order.number}</Link> · {r.order.email} · {r.order.paymentMethod === "cod" ? "COD" : "prepaid"} · {r.createdAt.toLocaleDateString("en-IN")}
+                    Order <Link href={`/admin/orders/${r.order.id}`} className="font-mono hover:underline">{r.order.number}</Link> · {r.order.email} · {r.order.paymentMethod === "cod" ? "COD" : "prepaid"} · {r.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
                   </p>
                 </div>
                 <p className="text-sm">Suggested refund <b>{formatMoney(suggestions.get(r.id) ?? 0, r.order.currency)}</b></p>

@@ -35,7 +35,7 @@ export default async function MyOrders() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{o.number}</p>
-                  <p className="text-xs text-muted">{o.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })} · {o.items.length} item{o.items.length === 1 ? "" : "s"}</p>
+                  <p className="text-xs text-muted">{o.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })} · {o.items.length} item{o.items.length === 1 ? "" : "s"}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">{formatMoney(o.grandTotal, o.currency)}</p>

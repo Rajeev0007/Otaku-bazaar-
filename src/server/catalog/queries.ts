@@ -46,7 +46,7 @@ async function scopeWhere(scope: ListingScope): Promise<Prisma.ProductWhereInput
   const where: Prisma.ProductWhereInput[] = [visibleWhere()];
   if (scope.categorySlug) {
     // Category pages include products in direct subcategories.
-    const cat = await db.category.findUnique({ where: { slug: scope.categorySlug }, select: { id: true, children: { select: { id: true } } } });
+    const cat = await db.category.findUnique({ where: { slug: scope.categorySlug }, select: { id: true, children: { where: { isActive: true }, select: { id: true } } } });
     where.push({ categoryId: { in: cat ? [cat.id, ...cat.children.map((c) => c.id)] : [] } });
   }
   if (scope.franchiseSlug) where.push({ franchise: { slug: scope.franchiseSlug } });

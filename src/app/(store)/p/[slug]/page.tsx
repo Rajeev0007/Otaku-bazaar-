@@ -43,7 +43,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
   const product = await getProductBySlug(slug);
-  if (!product) notFound();
+  if (!product || product.variants.length === 0) notFound();
 
   const settings = await getStoreSettings();
   const user = await getCurrentUser();
@@ -290,7 +290,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                   <div className="flex items-center justify-between gap-3">
                     <Rating value={r.rating} />
                     <time className="text-xs text-subtle" dateTime={r.createdAt.toISOString()}>
-                      {r.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      {r.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}
                     </time>
                   </div>
                   {r.title && <p className="mt-2 font-semibold">{r.title}</p>}

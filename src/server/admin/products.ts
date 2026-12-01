@@ -6,7 +6,9 @@ import { audit } from "@/server/audit";
 import { syncProductAggregates } from "@/server/catalog/sync";
 import { slugify } from "@/lib/utils";
 
-const money = z.coerce.number().min(0).max(10_000_000).transform((rupees) => Math.round(rupees * 100));
+// Accepts "1299", "1,299", "₹1,299.50" and " 1 299 " (Indian formatting is common when typing prices).
+const cleanNumber = (v: unknown) => (typeof v === "string" ? v.replace(/[₹,\s]|rs\.?/gi, "") : v);
+const money = z.preprocess(cleanNumber, z.coerce.number().min(0).max(10_000_000)).transform((rupees) => Math.round(rupees * 100));
 const optionalMoney = z.union([z.literal(""), z.null(), money]).optional().transform((v) => (typeof v === "number" ? v : null));
 const optionalText = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
 
@@ -64,6 +66,7 @@ export const productInput = z
     p.variants.forEach((v, i) => {
       if (v.compareAtPrice !== null && v.compareAtPrice <= v.price) ctx.addIssue({ code: "custom", path: ["variants", i, "compareAtPrice"], message: "Compare-at price must be higher than the price." });
     });
+    if ((p.status === "ACTIVE" || p.status === "SCHEDULED") && !p.variants.some((v) => v.isActive)) ctx.addIssue({ code: "custom", path: ["variants"], message: "Turn on at least one option before publishing." });
     if (p.status === "SCHEDULED" && !p.launchAt) ctx.addIssue({ code: "custom", path: ["launchAt"], message: "Set a launch date for scheduled products." });
     for (const img of p.images) {
       if (!(img.url.startsWith("/") || /^https:\/\//.test(img.url))) ctx.addIssue({ code: "custom", path: ["images"], message: "Image URLs must be https:// or start with /." });
@@ -183,7 +186,9 @@ export async function saveProduct(raw: unknown, actorId: string, productId?: str
         position: i,
         isActive: v.isActive,
       };
-      const current = v.id ? existing?.variants.find((x) => x.id === v.id) : undefined;
+      // A re-added option whose SKU belongs to one of this product's removed (inactive) variants revives it,
+      // instead of failing on the unique SKU.
+      const current = v.id ? existing?.variants.find((x) => x.id === v.id) : existing?.variants.find((x) => !keepIds.has(x.id) && x.sku.toUpperCase() === v.sku.toUpperCase() && !input.variants.some((o) => o.id === x.id));
       if (current) {
         keepIds.add(current.id);
         await tx.productVariant.update({ where: { id: current.id }, data: fields });
@@ -244,7 +249,8 @@ export async function deleteProduct(productId: string, actorId: string) {
 export async function setProductStatus(productIds: string[], status: ProductStatus, actorId: string) {
   const ids = z.array(z.string().max(40)).max(200).parse(productIds);
   await db.$transaction(async (tx) => {
-    await tx.product.updateMany({ where: { id: { in: ids } }, data: { status, ...(status === "ACTIVE" ? { publishedAt: new Date() } : {}) } });
+    await tx.product.updateMany({ where: { id: { in: ids } }, data: { status } });
+    if (status === "ACTIVE") await tx.product.updateMany({ where: { id: { in: ids }, publishedAt: null }, data: { publishedAt: new Date() } });
     await audit({ actorId, action: "product.bulk_status", entityType: "Product", data: { ids, status } }, tx);
   });
 }

@@ -53,7 +53,7 @@ export async function twoStepAction(_: FormState, form: FormData): Promise<FormS
   try {
     const used = await checkSecondFactor(pending.userId, String(form.get("code") ?? "").slice(0, 20));
     await clearPendingTwoStep();
-    await startSession(pending.userId);
+    await startSession(pending.userId, { twoStep: true });
     if (used === "recovery") redirect("/account/security?recovery_used=1");
   } catch (err) {
     if (err instanceof TwoStepError || err instanceof RateLimitError) return { error: err.message };

@@ -104,6 +104,20 @@ export const storeSettingsSchema = z.object({
       theme: z.enum(THEME_IDS).default("classic"),
       shopperChoice: z.boolean().default(true), // shoppers can pick their own theme from the header
       wallpapers: z.boolean().default(true), // animated backgrounds on anime themes
+      // Owner's own "live wallpaper": a looping video, GIF or image behind the whole storefront.
+      background: z
+        .object({
+          enabled: z.boolean().default(false),
+          url: link(),
+          kind: z.enum(["video", "image"]).default("image"),
+          posterUrl: link(), // still image for phones/data saver/reduced motion and while the video loads
+          dim: z.number().int().min(0).max(90).default(55), // % darkening so text stays readable
+          blur: z.number().int().min(0).max(20).default(0),
+          themes: z.array(z.enum(THEME_IDS)).max(20).default([]), // empty = every theme
+          mobile: z.enum(["video", "poster", "off"]).default("video"),
+          effects: z.boolean().default(true), // keep the theme's particles (leaves, petals…) on top
+        })
+        .prefault({}),
     })
     .prefault({}),
   security: z
@@ -126,7 +140,14 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
 
 export async function updateStoreSettings(patch: Partial<StoreSettings>) {
   const current = await getStoreSettings();
-  const value = storeSettingsSchema.parse({ ...current, ...patch });
+  const value = storeSettingsSchema.parse(deepMerge(current, patch));
   await db.setting.upsert({ where: { key: "store" }, create: { key: "store", value }, update: { value } });
   return value;
+}
+
+function deepMerge(base: unknown, patch: unknown): unknown {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch) || !base || typeof base !== "object" || Array.isArray(base)) return patch === undefined ? base : patch;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) out[k] = deepMerge(out[k], v);
+  return out;
 }

@@ -3,6 +3,7 @@ import { unsign } from "@/server/security/crypto";
 import { getAuthSecret } from "@/server/secrets";
 import { findOrderForViewer } from "@/server/orders/service";
 import type { SessionUser } from "@/server/auth/service";
+import { hasPermission } from "@/server/auth/permissions";
 
 export function orderAccessCookie(number: string) {
   return {
@@ -11,10 +12,18 @@ export function orderAccessCookie(number: string) {
   };
 }
 
-/** Order visible to: its signed-in owner, staff, a valid ?t= token, or this browser after checkout/lookup. */
-export async function canViewOrder(number: string, user: SessionUser | null, token?: string | null) {
+/** True if this browser holds the signed access cookie for this exact order (after checkout, lookup or the email link). */
+export async function hasOrderCookie(number: string) {
   const signed = (await cookies()).get(orderAccessCookie(number).name)?.value;
-  const viaCookie = signed ? unsign(signed, await getAuthSecret()) === number : false;
-  const order = await findOrderForViewer(number, { userId: user?.id ?? null, isStaff: !!user?.isStaff || viaCookie, token, verifiedEmail: user?.emailVerifiedAt ? user.email : null });
-  return order;
+  return signed ? unsign(signed, await getAuthSecret()) === number : false;
+}
+
+/**
+ * Order visible to: its signed-in owner, staff who may read orders (and passed two-step if they use it),
+ * a valid ?t= token, or this browser after checkout/lookup.
+ */
+export async function canViewOrder(number: string, user: SessionUser | null, token?: string | null) {
+  const viaCookie = await hasOrderCookie(number);
+  const staff = !!user?.isStaff && hasPermission(user.permissions, "orders.read") && (!user.twoStep || user.twoStepVerified);
+  return findOrderForViewer(number, { userId: user?.id ?? null, isStaff: staff || viaCookie, token, verifiedEmail: user?.emailVerifiedAt ? user.email : null });
 }

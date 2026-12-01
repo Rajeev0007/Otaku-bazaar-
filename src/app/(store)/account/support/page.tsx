@@ -21,7 +21,7 @@ export default async function MyTickets() {
           {tickets.map((t) => (
             <li key={t.id}>
               <Link href={`/account/support/${t.number}`} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 hover:border-line-strong">
-                <span className="min-w-0"><b className="block truncate">{t.subject}</b><span className="text-xs text-muted">{t.number} · {t.updatedAt.toLocaleDateString("en-IN")}</span></span>
+                <span className="min-w-0"><b className="block truncate">{t.subject}</b><span className="text-xs text-muted">{t.number} · {t.updatedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span></span>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${t.status === "PENDING_CUSTOMER" ? "bg-accent-soft text-accent" : "bg-surface-3 text-muted"}`}>{t.status === "PENDING_CUSTOMER" ? "Reply received" : t.status.toLowerCase().replace("_", " ")}</span>
               </Link>
             </li>

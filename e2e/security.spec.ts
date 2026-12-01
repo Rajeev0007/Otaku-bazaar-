@@ -44,6 +44,7 @@ test("staff member turns on two-step sign-in and must enter a code next time", a
   await page.getByRole("button", { name: "Turn on two-step sign-in" }).click();
   const key = (await page.locator("span.select-all").innerText()).replace(/\s/g, "");
   await page.getByLabel("6-digit code").fill(totp(key));
+  await page.getByLabel("Your password").fill(PASSWORD);
   await page.getByRole("button", { name: "Confirm and turn on" }).click();
   await expect(page.getByText("Save these recovery codes now")).toBeVisible();
   await page.getByRole("button", { name: "I've saved them" }).click();
@@ -60,4 +61,30 @@ test("staff member turns on two-step sign-in and must enter a code next time", a
   await page.getByLabel(/6-digit code/).fill(totp(key, 1));
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await expect(page).toHaveURL(/\/admin/);
+});
+
+test("owner uploads a live wallpaper and the store shows it behind the pages", async ({ page }) => {
+  // 1×1 PNG stands in for a video here (videos use the same upload and player).
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.goto("/login?next=%2Fadmin%2Fsettings");
+  await page.getByLabel("Email", { exact: true }).fill("admin@otakubazaar.test");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Live wallpaper (your own background)")).toBeVisible();
+  await page.locator('input[type="file"][accept^="video/mp4"]').setInputFiles({ name: "bg.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText(/Background uploaded/)).toBeVisible();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Settings saved")).toBeVisible();
+
+  await page.goto("/");
+  const bg = page.locator("[data-live-background] img");
+  await expect(bg).toHaveAttribute("src", /\/media\//);
+  const res = await page.request.get((await bg.getAttribute("src"))!);
+  expect(res.headers()["content-type"]).toBe("image/png");
+
+  // Turn it off again so other tests see the normal store.
+  await page.goto("/admin/settings");
+  await page.getByLabel("Show this background on the store").uncheck();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Settings saved")).toBeVisible();
 });

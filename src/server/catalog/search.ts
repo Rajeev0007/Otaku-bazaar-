@@ -57,7 +57,7 @@ async function rankedIds(rawQuery: string, limit: number): Promise<string[]> {
     db.$executeRaw`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(WORD_SIMILARITY)}, true)`,
     db.$queryRaw<{ id: string }[]>(Prisma.sql`
       SELECT "id" FROM "Product"
-      WHERE "status" = 'ACTIVE' AND ("searchText" LIKE ${like} OR ${q} <% "searchText")
+      WHERE "status" = 'ACTIVE' AND ("launchAt" IS NULL OR "launchAt" <= now()) AND ("searchText" LIKE ${like} OR ${q} <% "searchText")
       ORDER BY ("searchText" LIKE ${like}) DESC, word_similarity(${q}, "searchText") DESC, "salesCount" DESC, "ratingAvg" DESC
       LIMIT ${limit}`),
   ]);

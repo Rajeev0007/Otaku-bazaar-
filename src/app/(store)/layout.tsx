@@ -4,6 +4,7 @@ import { MobileTabBar } from "@/components/store/mobile-tab-bar";
 import { HelpWidget } from "@/components/store/help-widget";
 import { ConsentAndAnalytics } from "@/components/store/analytics";
 import { ThemeRuntime } from "@/components/store/theme-runtime";
+import { LiveBackground } from "@/components/store/live-background";
 import { themeBootScript } from "@/lib/themes";
 import { ShopperProvider } from "@/components/store/shopper-context";
 import { getShopperSummary } from "@/server/shopper";
@@ -41,7 +42,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <ShopperProvider initial={shopper}>
       {/* Applies the store/shopper theme before the page paints. */}
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript(settings.appearance.theme, settings.appearance.shopperChoice) }} />
-      <ThemeRuntime defaultTheme={settings.appearance.theme} allowChoice={settings.appearance.shopperChoice} wallpapers={settings.appearance.wallpapers} />
+      {settings.appearance.background.enabled && <LiveBackground config={settings.appearance.background} />}
+      <ThemeRuntime
+        defaultTheme={settings.appearance.theme}
+        allowChoice={settings.appearance.shopperChoice}
+        wallpapers={settings.appearance.wallpapers && (!settings.appearance.background.enabled || settings.appearance.background.effects)}
+      />
       <Header />
       <main id="main" className="min-h-[60vh]">
         {children}

@@ -1,4 +1,11 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Emails print to the console in tests (no provider). Stored copies have links redacted on purpose.
+const printed: string[] = [];
+beforeAll(() => {
+  vi.spyOn(console, "info").mockImplementation((...a: unknown[]) => void printed.push(a.map(String).join(" ")));
+});
+const lastEmailTo = (to: string) => [...printed].reverse().find((t) => t.includes(`To: ${to}`)) ?? "";
 import { db } from "@/server/db";
 import { AuthError, authenticate, createSessionRecord, findOrCreateOAuthUser, getUserBySessionToken, registerUser, requestPasswordReset, resetPassword, verifyEmail } from "@/server/auth/service";
 import { randomToken, sha256 } from "@/server/security/crypto";
@@ -76,8 +83,7 @@ describe("authentication", () => {
     const u = await registerUser({ name: "E", email: e, password: "secret123" });
     const { token: session } = await createSessionRecord(u.id);
     await requestPasswordReset(e, ip());
-    const n = await db.notification.findFirst({ where: { recipient: e, template: "account.password_reset" }, orderBy: { createdAt: "desc" } });
-    const resetToken = decodeURIComponent(n!.body.match(/token=([^\s]+)/)![1]!);
+    const resetToken = decodeURIComponent(lastEmailTo(e).match(/token=([^\s]+)/)![1]!);
     await resetPassword(resetToken, "newpass456");
     await expect(resetPassword(resetToken, "another789")).rejects.toThrow(AuthError);
     expect(await getUserBySessionToken(session)).toBeNull();
@@ -87,8 +93,7 @@ describe("authentication", () => {
   it("verifies email with a one-time link", async () => {
     const e = email();
     const u = await registerUser({ name: "F", email: e, password: "secret123" });
-    const n = await db.notification.findFirst({ where: { recipient: e, template: "account.verify_email" } });
-    const token = decodeURIComponent(n!.body.match(/token=([^\s]+)/)![1]!);
+    const token = decodeURIComponent(lastEmailTo(e).match(/token=([^\s]+)/)![1]!);
     await verifyEmail(token);
     expect((await db.user.findUnique({ where: { id: u.id } }))!.emailVerifiedAt).not.toBeNull();
     await expect(verifyEmail(token)).rejects.toThrow(AuthError);

@@ -145,14 +145,17 @@ export async function mergeGuestCartIntoUser(guestToken: string, userId: string)
   const { cart: target } = await getOrCreateCart({ userId });
   await db.$transaction(async (tx) => {
     for (const item of guest.items) {
+      if (!item.variant.isActive || item.variant.product.status !== "ACTIVE") continue;
       const existing = target.items.find((i) => i.variantId === item.variantId);
       const cap = Math.min(availableQuantity(item.variant.inventory), settings.maxQtyPerLine);
-      const quantity = Math.min((existing?.quantity ?? 0) + item.quantity, cap);
+      // Only add quantities together when both are in the cart (not one saved for later).
+      const same = existing && existing.savedForLater === item.savedForLater;
+      const quantity = Math.min((same ? existing.quantity : 0) + item.quantity, cap);
       if (quantity <= 0) continue;
       await tx.cartItem.upsert({
         where: { cartId_variantId: { cartId: target.id, variantId: item.variantId } },
         create: { cartId: target.id, variantId: item.variantId, quantity, savedForLater: item.savedForLater },
-        update: { quantity },
+        update: { quantity, savedForLater: item.savedForLater && (existing?.savedForLater ?? true) },
       });
     }
     await tx.cart.update({ where: { id: guest.id }, data: { status: "MERGED" } });
@@ -243,8 +246,10 @@ export async function buildCartView(cart: CartWithItems | null): Promise<CartVie
   const priced = lines.filter((l) => !l.issue || l.issue.startsWith("Only"));
   const subtotal = priced.reduce((sum, l) => sum + l.lineTotal, 0);
   const savings = priced.reduce((sum, l) => sum + (l.compareAtPrice && l.compareAtPrice > l.unitPrice ? (l.compareAtPrice - l.unitPrice) * l.quantity : 0), 0);
-  const shippingEstimate = subtotal === 0 || subtotal >= s.freeShippingThreshold ? 0 : s.standardShipping;
-  const giftWrapCost = cart?.giftWrap && lines.length ? s.giftWrapPrice : 0;
+  // Same rule as checkout: a threshold of 0 means "no free shipping". Coupons are applied at checkout.
+  const freeShipping = s.freeShippingThreshold > 0 && subtotal >= s.freeShippingThreshold;
+  const shippingEstimate = subtotal === 0 || freeShipping ? 0 : s.standardShipping;
+  const giftWrapCost = cart?.giftWrap && priced.length ? s.giftWrapPrice : 0;
   const estimatedTotal = subtotal + shippingEstimate + giftWrapCost + (s.taxInclusive ? 0 : Math.round((subtotal * s.taxRateBps) / 10_000));
   return {
     id: cart?.id ?? null,
@@ -256,7 +261,7 @@ export async function buildCartView(cart: CartWithItems | null): Promise<CartVie
     savings,
     shippingEstimate,
     freeShippingThreshold: s.freeShippingThreshold,
-    amountToFreeShipping: Math.max(0, s.freeShippingThreshold - subtotal),
+    amountToFreeShipping: s.freeShippingThreshold > 0 ? Math.max(0, s.freeShippingThreshold - subtotal) : 0,
     giftWrap: !!cart?.giftWrap,
     giftWrapPrice: s.giftWrapPrice,
     giftMessage: cart?.giftMessage ?? null,

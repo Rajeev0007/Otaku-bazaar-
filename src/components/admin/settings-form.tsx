@@ -10,6 +10,7 @@ import { saveSettingsAction } from "@/app/admin/actions";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import { Swatch } from "@/components/store/theme-runtime";
 import { cn } from "@/lib/utils";
+import { BackgroundEditor, type BackgroundState } from "@/components/admin/background-editor";
 
 const SOCIALS = [
   ["instagram", "Instagram", "@theotakubazaar"],
@@ -72,6 +73,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
     wallpapers: initial.appearance.wallpapers,
     requireStaffTwoStep: initial.security.requireStaffTwoStep,
   });
+  const [background, setBackground] = useState<BackgroundState>(initial.appearance.background);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -110,7 +112,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
         grievanceOfficer: { name: s.goName, designation: s.goDesignation, email: s.goEmail, phone: s.goPhone },
         maintenanceMode: s.maintenanceMode,
         maintenanceMessage: s.maintenanceMessage,
-        appearance: { theme: s.theme, shopperChoice: s.shopperChoice, wallpapers: s.wallpapers },
+        appearance: { theme: s.theme, shopperChoice: s.shopperChoice, wallpapers: s.wallpapers, background },
         security: { requireStaffTwoStep: s.requireStaffTwoStep },
       });
       if (!r.ok) return setError(r.error + (r.fieldErrors ? ` ${Object.entries(r.fieldErrors).map(([k, v]) => `${k}: ${v}`).join(", ")}` : ""));
@@ -147,6 +149,7 @@ export function SettingsForm({ initial }: { initial: StoreSettings }) {
           <Checkbox label="Animated backgrounds (falling leaves, petals, flames, neon rain)" checked={s.wallpapers} onChange={set("wallpapers")} />
         </div>
         <p className="text-xs text-muted">Animations switch off automatically for visitors who turn on &quot;reduce motion&quot; on their device, and pause when the tab isn&apos;t visible.</p>
+        <BackgroundEditor value={background} onChange={setBackground} />
       </section>
       <section className={box}>
         <h2 className="font-semibold">Brand</h2>

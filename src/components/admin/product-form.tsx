@@ -72,12 +72,16 @@ export function ProductForm({ productId, initial, categories, franchises, brands
     if (!list.length) return;
     setUploading(list.length);
     try {
-      const fd = new FormData();
-      for (const f of list) fd.append("file", await prepareImage(f));
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Upload failed");
-      setV((s) => ({ ...s, images: [...s.images, ...json.files.map((f: { url: string }) => ({ url: f.url, alt: "" }))] }));
+      // One photo per request: Vercel rejects request bodies over 4.5 MB, so batching could fail.
+      for (const [i, f] of list.entries()) {
+        const fd = new FormData();
+        fd.append("file", await prepareImage(f));
+        const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+        const json = await res.json().catch(() => ({ error: res.status === 413 ? "That photo is too large. Use one under 4 MB." : "Upload failed" }));
+        if (!res.ok) throw new Error(`${list.length > 1 ? `Photo ${i + 1}: ` : ""}${json.error ?? "Upload failed"}`);
+        setV((s) => ({ ...s, images: [...s.images, ...json.files.map((x: { url: string }) => ({ url: x.url, alt: "" }))] }));
+        setUploading(list.length - i - 1);
+      }
     } catch (e) {
       toast({ tone: "error", title: e instanceof Error ? e.message : "Upload failed" });
     } finally {

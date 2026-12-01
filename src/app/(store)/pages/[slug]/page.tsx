@@ -21,7 +21,7 @@ export default async function ContentPage({ params }: { params: Promise<{ slug: 
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: page.title }]} />
       <article className="mx-auto mt-8 max-w-3xl">
         <h1 className="text-3xl font-semibold sm:text-4xl">{page.title}</h1>
-        <p className="mt-2 text-xs text-subtle">Last updated {page.updatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
+        <p className="mt-2 text-xs text-subtle">Last updated {page.updatedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" })}</p>
         <Markdown source={page.body} className="prose-store mt-6" />
       </article>
     </div>

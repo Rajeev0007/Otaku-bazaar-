@@ -101,7 +101,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
                 <td className={`px-4 py-3 tabular-nums ${stock === 0 ? "text-danger" : stock < 10 ? "text-warning" : ""}`}>{stock}</td>
                 <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatMoney(p.minPrice, p.currency)}{p.maxPrice > p.minPrice && <span className="text-muted"> – {formatMoney(p.maxPrice, p.currency)}</span>}</td>
                 <td className="px-4 py-3 text-muted">{p.category.name}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{p.updatedAt.toLocaleDateString("en-IN")}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{p.updatedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
               </tr>
             );
           })}

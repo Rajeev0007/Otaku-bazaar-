@@ -84,6 +84,10 @@ Use **Duplicate** on an existing product to add similar items quickly.
 
 Admin → Store settings → **Appearance & anime themes**. Pick a default: Classic dark, Classic light, Shinobi Sunset (ninja orange, falling leaves), Cursed Energy (violet flames), Sakura Night (cherry blossoms), Neo Tokyo (neon rain) or Manga Ink (comic panels). Click **Preview** to see one before saving. You can also let shoppers choose their own theme from the palette button in the header, and switch the animated backgrounds on or off. All artwork is drawn in code (no character images), so it's safe to use commercially.
 
+### Your own live wallpaper
+
+Admin → Store settings → Appearance → **Live wallpaper**: upload a looping MP4/WebM video, a GIF or an image (up to 4 MB), or paste an https link to a bigger file. Set how dark it is, blur, which themes use it, and what phones show (video, a still image, or nothing). Add a still image so visitors on data saver or with animations off still see it. Only use art you made or are licensed to use commercially; official anime clips and most fan wallpapers aren't.
+
 ## Customer care, rewards and analytics
 
 - **Help page:** customers write to you from `/support` (also the round help button on every page). Messages arrive in Admin → **Support tickets**; your reply is emailed to them. Add common questions in Admin → **FAQs**.

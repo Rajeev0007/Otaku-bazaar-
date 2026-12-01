@@ -56,10 +56,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               {u.tags.length > 0 && <span className="mt-1 block text-[0.7rem] text-subtle">{u.tags.join(" · ")}</span>}
             </td>
             <td className="px-4 py-3"><StatusPill status={u.status} /></td>
-            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{u.createdAt.toLocaleDateString("en-IN")}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{u.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
             <td className="px-4 py-3 tabular-nums">{u._count.orders}</td>
             <td className="px-4 py-3 tabular-nums">{u.wishlists.reduce((n, w) => n + w._count.items, 0)}</td>
-            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleDateString("en-IN") ?? "—"}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{u.lastLoginAt?.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }) ?? "—"}</td>
           </tr>
         ))}
       </Table>

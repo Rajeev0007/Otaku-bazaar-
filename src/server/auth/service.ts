@@ -29,7 +29,10 @@ export class AuthError extends Error {
 export type SessionUser = Pick<User, "id" | "email" | "name" | "isStaff" | "emailVerifiedAt" | "avatarUrl" | "phone" | "marketingOptIn"> & {
   permissions: Set<string>;
   sessionId: string;
+  /** The account has two-step sign-in turned on. */
   twoStep: boolean;
+  /** This session passed the two-step check (required for admin access when two-step is on). */
+  twoStepVerified: boolean;
 };
 
 // ── Registration & verification ──
@@ -144,11 +147,11 @@ export async function authenticate(rawEmail: string, password: string, ip: strin
 
 // ── Sessions ──
 
-export async function createSessionRecord(userId: string, meta: { ip?: string; userAgent?: string } = {}) {
+export async function createSessionRecord(userId: string, meta: { ip?: string; userAgent?: string; twoStep?: boolean } = {}) {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86_400_000);
   await db.session.create({
-    data: { userId, tokenHash: sha256(token), expiresAt, ip: meta.ip?.slice(0, 64), userAgent: meta.userAgent?.slice(0, 300) },
+    data: { userId, tokenHash: sha256(token), expiresAt, ip: meta.ip?.slice(0, 64), userAgent: meta.userAgent?.slice(0, 300), twoStepAt: meta.twoStep ? new Date() : null },
   });
   return { token, expiresAt };
 }
@@ -191,6 +194,7 @@ export async function getUserBySessionToken(token: string | undefined): Promise<
     permissions,
     sessionId: session.id,
     twoStep: !!u.totpEnabledAt,
+    twoStepVerified: !!u.totpEnabledAt && !!session.twoStepAt,
   };
 }
 

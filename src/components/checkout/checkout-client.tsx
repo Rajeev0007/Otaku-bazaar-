@@ -105,7 +105,8 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
-      const orderUrl = `/order/${res.number}${res.token ? `?t=${encodeURIComponent(res.token)}` : ""}`;
+      // This browser already got an access cookie at checkout, so the secret token never goes in the URL.
+      const orderUrl = `/order/${res.number}`;
       if (res.next.type === "done") {
         setCartCount(0);
         router.replace(`${orderUrl}${orderUrl.includes("?") ? "&" : "?"}placed=1`);
@@ -316,7 +317,7 @@ export function CheckoutClient({ initialQuote, user, addresses, storeName, giftM
 }
 
 function fmtRange(a: string, b: string) {
-  const f = (s: string) => new Date(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const f = (s: string) => new Date(s).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
   return a === b ? `by ${f(b)}` : `${f(a)} – ${f(b)}`;
 }
 

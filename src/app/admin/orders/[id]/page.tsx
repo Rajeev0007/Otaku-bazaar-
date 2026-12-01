@@ -32,7 +32,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     <>
       <PageHeader
         title={`Order ${o.number}`}
-        description={`${ORDER_STATUS_LABEL[o.status]} · ${o.paymentMethod === "cod" ? "Cash on delivery" : "Online"} (${o.paymentStatus.toLowerCase()}) · ${o.createdAt.toLocaleString("en-IN")}`}
+        description={`${ORDER_STATUS_LABEL[o.status]} · ${o.paymentMethod === "cod" ? "Cash on delivery" : "Online"} (${o.paymentStatus.toLowerCase()}) · ${o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`}
         back={{ href: "/admin/orders", label: "Orders" }}
         actions={
           <>
@@ -93,7 +93,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 <li key={e.id}>
                   <p className="font-medium">{ORDER_STATUS_LABEL[e.status]} {!e.isPublic && <span className="ml-1 rounded bg-surface-3 px-1.5 text-[0.65rem] text-muted">internal</span>}</p>
                   {e.message && <p className={e.message.startsWith("⚠") ? "text-warning" : "text-muted"}>{e.message}</p>}
-                  <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN")}</p>
+                  <p className="text-xs text-subtle">{e.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
                 </li>
               ))}
             </ol>
@@ -117,7 +117,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <Card title="Shipment">
               <p className="text-sm">{s.carrier} · <b>{s.trackingNumber}</b></p>
               {s.trackingUrl && <a href={s.trackingUrl} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Open tracking ↗</a>}
-              <p className="text-xs text-muted">Shipped {s.shippedAt?.toLocaleDateString("en-IN")}{s.deliveredAt && ` · delivered ${s.deliveredAt.toLocaleDateString("en-IN")}`}</p>
+              <p className="text-xs text-muted">Shipped {s.shippedAt?.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}{s.deliveredAt && ` · delivered ${s.deliveredAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {s.labelUrl && <a href={s.labelUrl} target="_blank" rel="noreferrer" className="rounded-full bg-fg px-3 py-1.5 text-xs font-semibold text-bg">Print shipping label</a>}
                 {shiprocketOn && s.providerRef?.startsWith("shiprocket:") && canWrite && <ActionButton action={refreshTrackingAction.bind(null, o.id)} className="rounded-full border border-line px-3 py-1.5 text-xs">Refresh tracking</ActionButton>}

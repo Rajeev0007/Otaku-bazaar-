@@ -77,7 +77,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <td className="px-4 py-3 text-xs text-muted">
                 {last ? (
                   <>
-                    <span className={last.delta > 0 ? "text-success" : "text-danger"}>{last.delta > 0 ? `+${last.delta}` : last.delta}</span> {last.reason.toLowerCase()} · {last.createdAt.toLocaleDateString("en-IN")}
+                    <span className={last.delta > 0 ? "text-success" : "text-danger"}>{last.delta > 0 ? `+${last.delta}` : last.delta}</span> {last.reason.toLowerCase()} · {last.createdAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
                     <Link href={`/admin/inventory/${i.variant.id}`} className="ml-2 underline-offset-2 hover:underline">History</Link>
                   </>
                 ) : (

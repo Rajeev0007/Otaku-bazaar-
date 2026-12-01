@@ -63,7 +63,7 @@ export default async function HomePage() {
 }
 
 async function CategoryTiles({ title }: { title: string }) {
-  const cats = await db.category.findMany({ where: { isActive: true, parentId: null }, orderBy: { position: "asc" }, take: 10, include: { _count: { select: { products: true } } } });
+  const cats = await db.category.findMany({ where: { isActive: true, parentId: null }, orderBy: { position: "asc" }, take: 10, include: { _count: { select: { products: { where: { status: "ACTIVE", OR: [{ launchAt: null }, { launchAt: { lte: new Date() } }] } } } } } });
   return (
     <section className="container-page py-10 sm:py-14">
       <SectionHeading title={title} href="/shop" linkLabel="All products" />
@@ -86,7 +86,7 @@ async function CategoryTiles({ title }: { title: string }) {
 }
 
 async function FranchiseTiles({ title }: { title: string }) {
-  const list = await db.animeFranchise.findMany({ orderBy: [{ isTrending: "desc" }, { position: "asc" }], take: 10, include: { _count: { select: { products: true } } } });
+  const list = await db.animeFranchise.findMany({ orderBy: [{ isTrending: "desc" }, { position: "asc" }], take: 10, include: { _count: { select: { products: { where: { status: "ACTIVE", OR: [{ launchAt: null }, { launchAt: { lte: new Date() } }] } } } } } });
   return (
     <section className="container-page py-10 sm:py-14">
       <SectionHeading eyebrow="Trending anime" title={title} href="/anime" linkLabel="All series" />

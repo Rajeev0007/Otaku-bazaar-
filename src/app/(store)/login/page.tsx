@@ -15,12 +15,14 @@ const OAUTH_ERRORS: Record<string, string> = {
   oauth_email: "Your Google email isn't verified. Verify it with Google or sign in with a password.",
   suspended: "This account is not active. Please contact support.",
   two_step_expired: "Your sign-in timed out. Please sign in again.",
+  two_step_again: "For the admin, please sign in again with your authenticator code.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
   const next = safeRedirectPath(sp.next, "/account");
-  if (await getCurrentUser()) redirect(next);
+  // Already signed in: go on, except when the admin asked this session to re-verify with two-step.
+  if (sp.error !== "two_step_again" && (await getCurrentUser())) redirect(next);
   return (
     <AuthShell
       title="Welcome back"

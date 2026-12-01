@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { ProductListing, type SearchParams } from "@/components/store/listing";
 import { ProductImage } from "@/components/store/product-image";
 
-const getFranchise = cache((slug: string) => db.animeFranchise.findUnique({ where: { slug }, include: { _count: { select: { products: true } } } }));
+const getFranchise = cache((slug: string) => db.animeFranchise.findUnique({ where: { slug }, include: { _count: { select: { products: { where: { status: "ACTIVE", OR: [{ launchAt: null }, { launchAt: { lte: new Date() } }] } } } } } }));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const f = await getFranchise((await params).slug);

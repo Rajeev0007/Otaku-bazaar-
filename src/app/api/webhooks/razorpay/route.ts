@@ -21,7 +21,10 @@ export async function POST(req: Request) {
   const eventId = req.headers.get("x-razorpay-event-id") ?? `${event.event}:${event.payload?.payment?.entity?.id}`;
   // Redelivered events are recorded once and processed once.
   try {
-    await db.paymentEvent.create({ data: { provider: "razorpay", providerEventId: eventId, type: event.event ?? "unknown", payload: JSON.parse(raw) } });
+    // Keep only what's needed for reconciliation; Razorpay bodies also carry the customer's email/phone.
+    const e = event.payload?.payment?.entity;
+    const payload = { event: event.event ?? null, payment: e ? { id: e.id ?? null, order_id: e.order_id ?? null, amount: e.amount ?? null, currency: e.currency ?? null, status: e.status ?? null, method: e.method ?? null } : null };
+    await db.paymentEvent.create({ data: { provider: "razorpay", providerEventId: eventId, type: event.event ?? "unknown", payload } });
   } catch {
     return NextResponse.json({ ok: true, duplicate: true });
   }

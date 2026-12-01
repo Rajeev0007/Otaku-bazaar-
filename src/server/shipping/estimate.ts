@@ -8,13 +8,15 @@ const POSTAL_FORMATS: Record<string, RegExp> = { IN: /^[1-9][0-9]{5}$/ };
 
 /** Adds business days (Mon–Sat) to a date. Sundays are skipped, matching most Indian carriers. */
 export function addBusinessDays(from: Date, days: number): Date {
-  const d = new Date(from);
+  // Count days on the India calendar (servers run in UTC): shift to IST, step whole days, shift back.
+  const IST = 5.5 * 3_600_000;
+  const d = new Date(from.getTime() + IST);
   let added = 0;
   while (added < days) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0) added++;
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) added++;
   }
-  return d;
+  return new Date(d.getTime() - IST);
 }
 
 /**

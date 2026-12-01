@@ -105,7 +105,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                     <span className="font-medium">{a.actor?.name ?? a.actor?.email ?? "System"}</span> <span className="text-muted">{a.action.replace(/[._]/g, " ")}</span>
                     {a.data && typeof a.data === "object" && "name" in a.data ? <span className="text-muted"> · {String((a.data as { name: unknown }).name)}</span> : null}
                   </span>
-                  <time className="text-xs text-subtle">{a.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
+                  <time className="text-xs text-subtle">{a.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</time>
                 </li>
               ))}
             </ul>

@@ -3,7 +3,7 @@ import { InventoryReason, type ReturnStatus } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { randomToken } from "@/server/security/crypto";
-import { processRefund } from "@/server/orders/service";
+import { lockOrder, processRefund } from "@/server/orders/service";
 
 export class ReturnError extends Error {}
 
@@ -37,7 +37,7 @@ export async function returnableItems(orderId: string): Promise<{ items: Returna
     if (!["DELIVERED", "RETURNED"].includes(o.status) || !deliveredAt) reason = "Returns open after delivery";
     else if (product && !product.returnable) reason = "This item can't be returned";
     else if (days <= 0) reason = "This item can't be returned";
-    else if (deadline && deadline < new Date()) reason = `Return window ended ${deadline.toLocaleDateString("en-IN")}`;
+    else if (deadline && deadline < new Date()) reason = `Return window ended ${deadline.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`;
     else if (left <= 0) reason = "Already returned or requested";
     return { orderItemId: i.id, name: i.productName, variantTitle: i.variantTitle, imageUrl: i.imageUrl, maxQty: reason ? 0 : left, unitRefund: Math.floor(i.total / i.quantity), deadline, reason };
   });
@@ -111,6 +111,8 @@ export async function updateReturn(
   let refundId: string | null = null;
   let storeCredit = 0;
   await db.$transaction(async (tx) => {
+    // Same lock order as cancel/payment (order row first), so refunds of two returns on one order serialise.
+    await lockOrder(tx, r.orderId);
     // Claim the transition first: two admins (or a double click) can't both receive/refund the same return.
     const claimed = await tx.returnRequest.updateMany({ where: { id: r.id, status: r.status }, data: { status: to, adminNote: opts.note || undefined, trackingNumber: opts.trackingNumber || undefined } });
     if (claimed.count !== 1) throw new ReturnError("This return was just updated. Refresh the page and try again.");

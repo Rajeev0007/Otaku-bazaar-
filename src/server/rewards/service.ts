@@ -32,7 +32,7 @@ export async function checkGiftCard(rawCode: string, currency = "INR"): Promise<
   const gc = await findGiftCard(rawCode);
   if (!gc) return { ok: false, error: "That gift card code isn't valid." };
   if (!gc.isActive) return { ok: false, error: "This gift card has been disabled." };
-  if (gc.expiresAt && gc.expiresAt < new Date()) return { ok: false, error: `This gift card expired on ${gc.expiresAt.toLocaleDateString("en-IN")}.` };
+  if (gc.expiresAt && gc.expiresAt < new Date()) return { ok: false, error: `This gift card expired on ${gc.expiresAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}.` };
   if (gc.currency !== currency) return { ok: false, error: "This gift card can't be used for this currency." };
   if (gc.balance <= 0) return { ok: false, error: "This gift card has no balance left." };
   return { ok: true, id: gc.id, balance: gc.balance, last4: gc.last4 };
@@ -97,7 +97,7 @@ async function emailGiftCard(giftCardId: string, code: string) {
       text: `Gift card code: ${code}. Value ${formatMoney(gc.initialValue, gc.currency)}.${gc.message ? ` Message: ${gc.message}` : ""} Use it at checkout: ${appUrl("/shop")}`,
       html: emailLayout(
         "A gift for you 🎁",
-        `${gc.message ? `<p>“${esc(gc.message)}”${gc.senderName ? ` — ${esc(gc.senderName)}` : ""}</p>` : ""}<p style="font-size:22px;font-weight:700;letter-spacing:2px;padding:12px;background:#222;border-radius:12px;text-align:center">${esc(code)}</p><p>Value: <b>${formatMoney(gc.initialValue, gc.currency)}</b>${gc.expiresAt ? ` · valid until ${gc.expiresAt.toLocaleDateString("en-IN")}` : ""}. Enter the code at checkout.</p>${button(appUrl("/shop"), "Start shopping")}`,
+        `${gc.message ? `<p>“${esc(gc.message)}”${gc.senderName ? ` — ${esc(gc.senderName)}` : ""}</p>` : ""}<p style="font-size:22px;font-weight:700;letter-spacing:2px;padding:12px;background:#222;border-radius:12px;text-align:center">${esc(code)}</p><p>Value: <b>${formatMoney(gc.initialValue, gc.currency)}</b>${gc.expiresAt ? ` · valid until ${gc.expiresAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}. Enter the code at checkout.</p>${button(appUrl("/shop"), "Start shopping")}`,
       ),
     });
   } catch (err) {
@@ -135,11 +135,12 @@ export async function redeemablePoints(userId: string, payable: number) {
 /** Points earned on a delivered order (once per order). */
 export async function awardOrderPoints(tx: Tx, orderId: string) {
   const s = (await getStoreSettings()).loyalty;
-  const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { userId: true, grandTotal: true, giftCardTotal: true } });
+  const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { userId: true, subtotal: true, discountTotal: true, loyaltyTotal: true } });
   if (!s.enabled || !o.userId || !s.pointsPer100) return 0;
   const done = await tx.loyaltyTransaction.findFirst({ where: { userId: o.userId, reason: "PURCHASE", refId: orderId } });
   if (done) return 0;
-  const points = Math.floor(((o.grandTotal + o.giftCardTotal) / 10_000) * s.pointsPer100);
+  // Products only (not shipping/COD/gift-wrap fees), minus what was paid with points.
+  const points = Math.floor((Math.max(0, o.subtotal - o.discountTotal - o.loyaltyTotal) / 10_000) * s.pointsPer100);
   if (points > 0) await addPoints(tx, o.userId, points, "PURCHASE", orderId);
   return points;
 }
@@ -159,13 +160,13 @@ export async function refundOrderPoints(tx: Tx, orderId: string) {
 export async function clawbackOrderPoints(tx: Tx, orderId: string, fraction: number) {
   const o = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { userId: true } });
   if (!o.userId || !(fraction > 0)) return 0;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`loyalty:${o.userId}`}))`;
   const earned = await tx.loyaltyTransaction.aggregate({ where: { userId: o.userId, refId: orderId, reason: "PURCHASE" }, _sum: { points: true } });
   const taken = await tx.loyaltyTransaction.aggregate({ where: { userId: o.userId, refId: orderId, reason: "RETURN_CLAWBACK" }, _sum: { points: true } });
   const e = earned._sum.points ?? 0;
   const already = -(taken._sum.points ?? 0);
   const want = Math.min(e - already, Math.round(e * Math.min(1, fraction)));
   if (want <= 0) return 0;
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`loyalty:${o.userId}`}))`;
   const take = Math.min(want, await pointsBalance(o.userId, tx));
   if (take > 0) await addPoints(tx, o.userId, -take, "RETURN_CLAWBACK", orderId);
   return take;

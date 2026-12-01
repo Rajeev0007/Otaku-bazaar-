@@ -143,7 +143,8 @@ export async function buildQuote(
   const codFee = input.paymentMethod === "cod" && cod && left > 0 ? s.cod.fee : 0;
   const total = left + codFee;
   const grossTotal = preCodTotal + codFee;
-  if (points && s.loyalty.pointsPer100) points.earn = Math.floor(((total + (giftCard?.applied ?? 0)) / 10_000) * s.loyalty.pointsPer100);
+  // Points are earned on products only (not shipping, COD or gift-wrap fees), minus points spent.
+  if (points && s.loyalty.pointsPer100) points.earn = Math.floor((Math.max(0, merchandise - points.value) / 10_000) * s.loyalty.pointsPer100);
 
   if (input.postalCode && !chosen && !shippingError) shippingError = "Delivery isn't available to this PIN code.";
 
