@@ -19,15 +19,27 @@ export async function hasOwner(): Promise<boolean> {
   return n > 0;
 }
 
-export type SetupState = { database: "missing" | "unreachable" | "no_tables" | "ok"; roles: boolean; owner: boolean };
+export type SetupState = { database: "missing" | "unreachable" | "no_tables" | "outdated" | "ok"; roles: boolean; owner: boolean };
+
+/** Newest folder in prisma/migrations. A unit test keeps this in sync. */
+export const LATEST_MIGRATION = "0006_launch_extras";
 
 let setupDone = false;
+
+/** True if the newest migration has been applied, i.e. the tables match this version of the code. */
+async function schemaIsCurrent(): Promise<boolean> {
+  const rows = await db.$queryRaw<{ n: bigint }[]>`
+    SELECT COUNT(*) AS n FROM "_prisma_migrations"
+    WHERE "migration_name" = ${LATEST_MIGRATION} AND "finished_at" IS NOT NULL AND "rolled_back_at" IS NULL`;
+  return Number(rows[0]?.n ?? 0) > 0;
+}
 
 export async function getSetupState(): Promise<SetupState> {
   // Once the store is set up it stays set up: skip the database check on every page view.
   if (setupDone) return { database: "ok", roles: true, owner: true };
   try {
     const roles = await db.role.count();
+    if (!(await schemaIsCurrent())) return { database: "outdated", roles: roles > 0, owner: false };
     const state: SetupState = { database: "ok", roles: roles > 0, owner: roles > 0 && (await hasOwner()) };
     if (state.owner) setupDone = true;
     return state;

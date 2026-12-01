@@ -4,6 +4,8 @@ import { hasPermission } from "@/server/auth/permissions";
 import { db } from "@/server/db";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { ADMIN_NAV, type NavBadge } from "@/lib/admin-nav";
+import { getSetupState } from "@/server/setup";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · The Otaku Bazaar" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,6 +23,9 @@ async function badgeCounts(): Promise<Record<NavBadge, number>> {
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Same guard as the store: an unfinished or out-of-date database shows /setup instead of crashing.
+  const setup = await getSetupState();
+  if (setup.database !== "ok" || !setup.roles || !setup.owner) redirect("/setup");
   const user = await requireStaff(undefined, "/admin");
   const counts = await badgeCounts().catch(() => null);
   const sections = ADMIN_NAV.map((s) => ({

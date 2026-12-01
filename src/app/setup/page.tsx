@@ -13,7 +13,7 @@ export default async function SetupPage() {
 
   const steps = [
     { label: "Connect the database", done: !problems.length && state?.database !== "unreachable" },
-    { label: "Set up store data", done: !!state?.roles },
+    { label: "Set up store data", done: !!state?.roles && state.database !== "outdated" },
     { label: "Create the owner account", done: !!state?.owner },
   ];
 
@@ -41,6 +41,15 @@ export default async function SetupPage() {
         ) : state?.database === "unreachable" ? (
           <Step title="Can't reach the database">
             <p>A database is connected but isn't answering. In Vercel → Storage, check the Neon database is active and connected to this environment, then redeploy.</p>
+          </Step>
+        ) : state?.database === "outdated" ? (
+          <Step title="Update the database">
+            <p>The site was updated, but the database tables are from an older version, so pages can't load yet. Your products, orders and accounts are safe.</p>
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+              <li>In Vercel: <b>Deployments</b> → ⋯ on the latest → <b>Redeploy</b>. Leave “Use existing Build Cache” unticked.</li>
+              <li>When it finishes, reload this page.</li>
+            </ol>
+            <p className="mt-2">If this page still shows, open the deployment’s <b>Build Logs</b> and look at the lines after “Applying database migrations”.</p>
           </Step>
         ) : !state?.roles ? (
           <Step title="Redeploy to finish setup">
